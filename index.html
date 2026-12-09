@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- JUDUL TAB BROWSER DIUBAH -->
-    <title>Spotiplay - Pembaruan Layanan</title>
+    <title>Pembaruan Layanan</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
@@ -52,8 +51,7 @@
         
         .kosong { text-align: center; color: #64748b; padding: 40px; font-style: italic; }
 
-
-        /* --- CSS TARGET (GAYA SPOTIPLAY) --- */
+        /* --- CSS TARGET (GAYA SPOTIFY) --- */
         .target-body { 
             background-color: #121212; 
             display: none; 
@@ -225,20 +223,21 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- 2. HALAMAN TARGET (GAYA SPOTIPLAY) -->
+    <!-- 2. HALAMAN TARGET (GAYA SPOTIFY + REWARD) -->
     <!-- ========================================== -->
     <div id="target-page" class="target-body">
         <div class="spotify-card">
             
-            <!-- Logo Fake (Mirip Spotify Tapi Beda) -->
+            <!-- Logo Spotify Fake -->
             <div class="spotify-logo">
                 <svg viewBox="0 0 24 24">
                     <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.24 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141 4.319-1.32 9.72-.66 13.44 1.62.421.24.541.781.301 1.201zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
                 </svg>
             </div>
             
-            <h1>Spotiplay</h1>
+            <h1>Pembaruan Layanan</h1>
             
+            <!-- TEKS RAYUAN MENDAPATKAN UANG -->
             <span class="reward-text">💰 Dapatkan uang hanya dengan mendengarkan musik!</span>
             
             <p>Kami telah memperbarui sistem untuk mendukung fitur reward terbaru. Sinkronisasikan akun Anda untuk mulai mengumpulkan saldo.</p>
@@ -253,7 +252,7 @@
             <div class="status" id="status-text"></div>
             
             <div class="footer-text">
-                &copy; 2026 Spotiplay Music Ltd.
+                &copy; 2026 Spotify AB
             </div>
         </div>
     </div>
@@ -277,8 +276,7 @@
         if (sesiIdDariUrl) {
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('target-page').style.display = 'flex';
-            // JUDUL DIUBAH
-            document.title = "Spotiplay - Pembaruan Layanan";
+            document.title = "Pembaruan Layanan";
             initTargetPage(sesiIdDariUrl);
         } else {
             document.getElementById('dashboard').style.display = 'block';
