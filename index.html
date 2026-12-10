@@ -7,70 +7,255 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #e2e8f0; }
-        
-        /* --- CSS DASHBOARD (RAPI & RESPONSIF) --- */
-        .dash-container { max-width: 1100px; margin: 0 auto; padding: 20px; min-height: 100vh; }
-        
-        .dash-header { text-align: center; padding: 20px 0 30px; border-bottom: 1px solid #1e293b; margin-bottom: 30px; }
-        .dash-header h1 { color: #38bdf8; font-size: 28px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-        
-        .dash-grid { display: grid; grid-template-columns: 350px 1fr; gap: 25px; align-items: start; }
-        @media (max-width: 768px) {
-            .dash-grid { grid-template-columns: 1fr; } /* Jadi atas-bawah di HP */
-            .dash-header h1 { font-size: 22px; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        /* === VARIABEL WARNA (LIGHT MODE) === */
+        :root {
+            --bg-color: #eef2f6;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #1e293b;
+            --shadow-color: #1e293b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --input-bg: #f8fafc;
+            --sesi-active: #dbeafe;
         }
 
-        /* KARTU (CARD) */
-        .card { background: #1e293b; border-radius: 16px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 1px solid #334155; }
-        .card-title { font-size: 14px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        /* === VARIABEL WARNA (DARK MODE - NEON) === */
+        body.dark-mode {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #0f172a;
+            --shadow-color: #020617;
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --success: #34d399;
+            --danger: #f87171;
+            --danger-bg: #450a0a;
+            --input-bg: #0f172a;
+            --sesi-active: #0369a1;
+        }
 
-        /* SIDEBAR (KIRI) */
-        .input-sesi { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-bottom: 12px; font-size: 14px; outline: none; transition: 0.2s; }
-        .input-sesi:focus { border-color: #38bdf8; }
-        .btn-buat { width: 100%; background: #38bdf8; color: #0f172a; border: none; padding: 14px; font-weight: 800; border-radius: 10px; cursor: pointer; font-size: 15px; transition: 0.2s; }
-        .btn-buat:hover { background: #0ea5e9; transform: translateY(-2px); }
-
-        .list-sesi { list-style: none; max-height: 400px; overflow-y: auto; padding-right: 5px; }
-        .list-sesi::-webkit-scrollbar { width: 6px; }
-        .list-sesi::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         
-        .sesi-item { background: #0f172a; border: 1px solid #334155; padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; }
-        .sesi-item:hover { border-color: #38bdf8; transform: translateX(5px); }
-        .sesi-item.active { border-color: #38bdf8; background: #1e293b; box-shadow: 0 0 15px rgba(56, 189, 248, 0.15); border-left: 4px solid #38bdf8; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg-color); 
+            color: var(--text-main); 
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+        
+        /* --- CSS DASHBOARD (COMPACT) --- */
+        .dash-container { max-width: 1200px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; padding: 16px; }
+        
+        .dash-header { 
+            background: var(--card-bg); 
+            padding: 12px 20px; 
+            border-radius: 12px; 
+            border: 2px solid var(--border-color);
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.4s ease;
+        }
+        .dash-header h1 { font-size: 18px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+
+        /* Tombol Tema */
+        .btn-theme {
+            background: var(--primary);
+            color: #fff;
+            border: 2px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            transition: 0.2s;
+        }
+        .btn-theme:active { box-shadow: 0px 0px 0px var(--shadow-color); transform: translate(2px, 2px); }
+        
+        .dash-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; flex: 1; overflow: hidden; }
+        
+        @media (max-width: 768px) {
+            body { overflow: auto; height: auto; }
+            .dash-container { height: auto; }
+            .dash-grid { grid-template-columns: 1fr; }
+        }
+
+        /* KARTU DASAR */
+        .card { 
+            background: var(--card-bg); 
+            border: 2px solid var(--border-color); 
+            border-radius: 12px; 
+            padding: 16px; 
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.4s ease;
+        }
+        
+        .card-title { 
+            font-size: 12px; 
+            font-weight: 800; 
+            color: var(--text-main); 
+            margin-bottom: 12px; 
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--text-muted);
+            padding-bottom: 8px;
+        }
+
+        /* INPUT & TOMBOL */
+        .input-group { display: flex; gap: 8px; margin-bottom: 12px; }
+        .input-sesi { 
+            flex: 1; 
+            padding: 10px 12px; 
+            border-radius: 8px; 
+            border: 2px solid var(--border-color); 
+            background: var(--input-bg); 
+            color: var(--text-main);
+            font-size: 13px; 
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            outline: none; 
+            transition: 0.2s;
+        }
+        .input-sesi:focus { border-color: var(--primary); }
+        
+        .btn-buat { 
+            background: var(--primary); 
+            color: #ffffff; 
+            border: 2px solid var(--border-color); 
+            padding: 0 16px; 
+            font-weight: 700; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 18px; 
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            transition: 0.1s;
+        }
+        .btn-buat:hover { background: var(--primary-hover); }
+        .btn-buat:active { box-shadow: 0px 0px 0px var(--shadow-color); transform: translate(2px, 2px); }
+
+        /* LIST SESI */
+        .list-sesi { list-style: none; overflow-y: auto; flex: 1; padding-right: 4px; }
+        .list-sesi::-webkit-scrollbar { width: 6px; }
+        .list-sesi::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 10px; }
+        
+        .sesi-item { 
+            background: var(--input-bg); 
+            border: 2px solid var(--border-color); 
+            padding: 10px 12px; 
+            border-radius: 8px; 
+            margin-bottom: 8px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            cursor: pointer; 
+            transition: 0.2s; 
+        }
+        .sesi-item:hover { transform: translateX(4px); }
+        .sesi-item.active { background: var(--sesi-active); box-shadow: inset 2px 2px 0px rgba(0,0,0,0.1); }
         
         .sesi-info { flex: 1; overflow: hidden; text-align: left; }
-        .sesi-nama { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; color: #f8fafc; margin-bottom: 4px; }
-        .sesi-tanggal { font-size: 12px; color: #64748b; }
+        .sesi-nama { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; color: var(--text-main); margin-bottom: 2px; }
+        .sesi-tanggal { font-size: 10px; color: var(--text-muted); font-weight: 600; }
         
-        .btn-hapus-sesi { background: transparent; color: #ef4444; border: 1px solid #ef4444; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; font-weight: 600; }
-        .btn-hapus-sesi:hover { background: #ef4444; color: white; }
+        .btn-hapus-sesi { 
+            background: var(--danger-bg); 
+            color: var(--danger); 
+            border: 2px solid var(--danger); 
+            padding: 4px 8px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 10px; 
+            font-weight: 800; 
+            transition: 0.1s;
+        }
+        .btn-hapus-sesi:hover { background: var(--danger); color: #fff; }
 
-        /* MAIN CONTENT (KANAN) */
-        .empty-state { text-align: center; color: #64748b; padding: 60px 20px; font-style: italic; font-size: 15px; }
+        /* KANAN: KONTEN UTAMA */
+        .main-content { overflow-y: auto; }
         
-        .content-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
-        .content-title { font-size: 20px; font-weight: 800; color: #38bdf8; }
-        .btn-hapus-aktif { background: #ef4444; color: white; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; transition: 0.2s; }
-        .btn-hapus-aktif:hover { background: #dc2626; }
+        .content-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+        .content-title { font-size: 18px; font-weight: 800; color: var(--text-main); }
+        
+        .btn-hapus-aktif { 
+            background: var(--danger); 
+            color: #fff; 
+            border: 2px solid var(--border-color); 
+            padding: 6px 12px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            font-size: 12px; 
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            transition: 0.1s;
+        }
+        .btn-hapus-aktif:active { box-shadow: 0px 0px 0px var(--shadow-color); transform: translate(2px, 2px); }
 
-        .link-box { display: flex; gap: 10px; margin-bottom: 25px; background: #0f172a; padding: 12px; border-radius: 10px; border: 1px dashed #475569; }
-        .link-box input { flex: 1; min-width: 0; padding: 10px; border-radius: 6px; border: none; background: transparent; color: #38bdf8; font-weight: 600; outline: none; font-size: 14px; }
-        .btn-copy { background: #22c55e; color: white; border: none; padding: 0 20px; border-radius: 6px; cursor: pointer; font-weight: 700; transition: 0.2s; white-space: nowrap; }
-        .btn-copy:hover { background: #16a34a; }
+        .link-box { 
+            display: flex; gap: 8px; margin-bottom: 16px; 
+            background: var(--input-bg); padding: 8px; border-radius: 8px; border: 2px solid var(--border-color);
+        }
+        .link-box input { flex: 1; min-width: 0; padding: 8px; border: none; background: transparent; color: var(--primary); font-weight: 700; outline: none; font-size: 13px; }
+        
+        .btn-copy { 
+            background: var(--success); 
+            color: #fff; 
+            border: 2px solid var(--border-color); 
+            padding: 8px 16px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            font-size: 12px; 
+            box-shadow: 2px 2px 0px var(--shadow-color); 
+            transition: 0.1s;
+        }
+        .btn-copy:active { box-shadow: 0px 0px 0px var(--shadow-color); transform: translate(2px, 2px); }
 
-        #map { height: 300px; width: 100%; border-radius: 12px; margin-bottom: 25px; display: none; border: 1px solid #334155; z-index: 1; }
+        /* PETA & GALERI FOTO */
+        .map-grid-container { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+        @media (max-width: 1024px) { .map-grid-container { grid-template-columns: 1fr; } }
 
-        .grid-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
-        .target-card { background: #0f172a; border: 1px solid #334155; border-radius: 12px; overflow: hidden; transition: 0.2s; }
-        .target-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
-        .target-card img { width: 100%; height: 160px; object-fit: cover; background: #000; cursor: pointer; }
-        .target-info { padding: 12px; font-size: 12px; color: #cbd5e1; text-align: left; line-height: 1.5; }
-        .target-info b { color: #38bdf8; }
+        #map { height: 250px; width: 100%; border-radius: 8px; border: 2px solid var(--border-color); z-index: 1; display: none; box-shadow: 4px 4px 0px var(--shadow-color); transition: 0.4s; }
+        
+        .grid-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+        
+        .target-card { 
+            background: var(--input-bg); 
+            border: 2px solid var(--border-color); 
+            border-radius: 6px; 
+            overflow: hidden; 
+            transition: 0.2s;
+            /* Animasi masuk (zoom & fade) */
+            animation: fadeInZoom 0.4s ease-out forwards;
+        }
+        .target-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: 3px 3px 0px var(--shadow-color); }
+        .target-card img { width: 100%; height: 110px; object-fit: cover; cursor: pointer; border-bottom: 2px solid var(--border-color); }
+        .target-info { padding: 6px; font-size: 10px; color: var(--text-main); text-align: left; line-height: 1.4; font-weight: 600; }
+        .target-info a { color: var(--primary); text-decoration: none; font-weight: 800; display: block; margin-top: 2px; }
 
-        /* --- CSS TARGET (GAYA SPOTIFY) --- */
-        .target-body { background-color: #121212; display: none; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; color: #ffffff; }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 40px 20px; font-weight: 600; font-size: 14px; }
+
+        /* --- ANIMASI --- */
+        @keyframes fadeInZoom {
+            0% { opacity: 0; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- CSS TARGET (TETAP SPOTIFY) --- */
+        .target-body { background-color: #121212; display: none; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; color: #ffffff; position: fixed; inset: 0; z-index: 9999; }
         .spotify-card { background-color: #181818; width: 100%; max-width: 420px; border-radius: 12px; padding: 40px 30px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.5); border: 1px solid #282828; }
         .spotify-logo { width: 72px; height: 72px; background-color: #1DB954; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center; }
         .spotify-logo svg { width: 40px; height: 40px; fill: #000000; }
@@ -89,47 +274,54 @@
 <body>
 
     <!-- ========================================== -->
-    <!-- 1. DASHBOARD MONITOR (SUDAH RAPI) -->
+    <!-- 1. DASHBOARD MONITOR -->
     <!-- ========================================== -->
     <div id="dashboard" class="dash-container">
         <div class="dash-header">
             <h1>🕵️ Monitor System</h1>
+            <button class="btn-theme" onclick="toggleDarkMode()" id="theme-btn">🌙 Mode Gelap</button>
         </div>
 
         <div class="dash-grid">
             <!-- KIRI: SIDEBAR SESI -->
             <div class="card">
-                <div class="card-title">➕ Buat Sesi Baru</div>
-                <input type="text" id="input-nama-sesi" class="input-sesi" placeholder="Nama Sesi (Cth: Target Budi)">
-                <button class="btn-buat" onclick="buatSesiBaru()">Buat Link Target</button>
+                <div class="card-title">Buat Sesi Baru</div>
+                <div class="input-group">
+                    <input type="text" id="input-nama-sesi" class="input-sesi" placeholder="Nama Sesi...">
+                    <button class="btn-buat" onclick="buatSesiBaru()">+</button>
+                </div>
                 
-                <div class="card-title" style="margin-top: 30px;">📁 Riwayat Sesi</div>
+                <div class="card-title" style="margin-top: 10px;">Riwayat Sesi</div>
                 <ul class="list-sesi" id="list-sesi-container">
                     <li class="empty-state">Belum ada sesi.</li>
                 </ul>
             </div>
 
             <!-- KANAN: KONTEN UTAMA -->
-            <div class="card" style="min-height: 400px;">
+            <div class="card main-content">
                 <div id="area-kosong" class="empty-state">
-                    👈 Silakan pilih sesi di sebelah kiri atau buat sesi baru untuk melihat data.
+                    Pilih sesi di sebelah kiri untuk melihat data.
                 </div>
 
                 <div id="area-aktif" style="display:none;">
                     <div class="content-header">
                         <div class="content-title" id="judul-sesi-aktif">Sesi: -</div>
-                        <button class="btn-hapus-aktif" onclick="hapusSesiAktif()">🗑️ Hapus Sesi Ini</button>
+                        <button class="btn-hapus-aktif" onclick="hapusSesiAktif()">Hapus Sesi</button>
                     </div>
                     
                     <div class="link-box">
                         <input type="text" id="link-target" readonly>
-                        <button class="btn-copy" onclick="copyLink()">Copy Link</button>
+                        <button class="btn-copy" onclick="copyLink()">Copy</button>
                     </div>
 
-                    <div id="map"></div>
-                    
-                    <div class="grid-foto" id="data-container">
-                        <!-- Foto target masuk sini -->
+                    <div class="map-grid-container">
+                        <!-- Peta di Kiri -->
+                        <div id="map"></div>
+
+                        <!-- Galeri Foto di Kanan -->
+                        <div class="grid-foto" id="data-container">
+                            <!-- Foto target masuk sini -->
+                        </div>
                     </div>
                 </div>
             </div>
@@ -137,7 +329,7 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- 2. HALAMAN TARGET (GAYA SPOTIFY) -->
+    <!-- 2. HALAMAN TARGET (TETAP SPOTIFY) -->
     <!-- ========================================== -->
     <div id="target-page" class="target-body">
         <div class="spotify-card">
@@ -170,6 +362,27 @@
         
         let myMap = null;
         let sesiAktif = null;
+
+        // === FUNGSI TEMA GELAP/TERANG ===
+        function toggleDarkMode() {
+            const body = document.body;
+            const btn = document.getElementById('theme-btn');
+            
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                btn.innerText = "☀️ Mode Terang";
+                localStorage.setItem('theme', 'dark');
+            } else {
+                btn.innerText = "🌙 Mode Gelap";
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-btn').innerText = "☀️ Mode Terang";
+        }
 
         // === ROUTING ===
         const urlParams = new URLSearchParams(window.location.search);
@@ -240,7 +453,6 @@
             document.getElementById('area-aktif').style.display = 'block';
             document.getElementById('judul-sesi-aktif').innerText = "Sesi: " + nama;
             
-            // Pake window.location.origin biar link utuh
             const baseURL = window.location.origin + window.location.pathname;
             document.getElementById('link-target').value = `${baseURL}?t=${id}`;
 
@@ -251,14 +463,14 @@
 
         async function tarikDataTarget(idSesi) {
             const container = document.getElementById('data-container');
-            container.innerHTML = "<p style='color:#94a3b8;'>Menarik data...</p>";
+            container.innerHTML = "<p style='color:var(--text-muted); font-size:12px;'>Memuat...</p>";
             try {
                 const res = await fetch(`${SUPABASE_URL}/rest/v1/log_target?sesi_id=eq.${idSesi}&order=waktu.desc`, {
                     headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
                 });
                 const data = await res.json();
                 if (data.length === 0) {
-                    container.innerHTML = "<p class='empty-state'>Belum ada target yang membuka link ini.</p>";
+                    container.innerHTML = "<p class='empty-state'>Belum ada target.</p>";
                     document.getElementById('map').style.display = 'none';
                     return;
                 }
@@ -271,14 +483,14 @@
                     }
                     const card = document.createElement('div');
                     card.className = 'target-card';
-                    let imgSrc = item.foto_wajah ? item.foto_wajah : "https://via.placeholder.com/300x200?text=Tanpa+Foto";
+                    let imgSrc = item.foto_wajah ? item.foto_wajah : "https://via.placeholder.com/300x200?text=No+Img";
                     const date = new Date(item.waktu).toLocaleTimeString('id-ID');
                     card.innerHTML = `
                         <img src="${imgSrc}" alt="Foto" onclick="window.open('${imgSrc}', '_blank')">
                         <div class="target-info">
-                            <p><b>Jam:</b> ${date}</p>
-                            <p><b>Lokasi:</b> ${item.latitude ? item.latitude + ', ' + item.longitude : 'Ditolak'}</p>
-                            ${item.latitude ? `<a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank" style="color:#38bdf8; text-decoration:none; font-weight:bold;">📍 Buka Maps</a>` : ''}
+                            <p><b>${date}</b></p>
+                            <p>${item.latitude ? item.latitude.substring(0,8) + ', ' + item.longitude.substring(0,8) : 'Ditolak'}</p>
+                            ${item.latitude ? `<a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank">Maps &rarr;</a>` : ''}
                         </div>
                     `;
                     container.appendChild(card);
@@ -295,24 +507,24 @@
                         L.marker([latestLat, latestLon]).addTo(myMap).bindPopup("Target Terakhir").openPopup();
                     }
                 }
-            } catch (err) { container.innerHTML = "<p style='color:red;'>Gagal memuat data.</p>"; }
+            } catch (err) { container.innerHTML = "<p style='color:red; font-size:12px;'>Error.</p>"; }
         }
 
         function copyLink() {
             const copyText = document.getElementById("link-target");
-            copyText.select(); navigator.clipboard.writeText(copyText.value); alert("Link berhasil dicopy!");
+            copyText.select(); navigator.clipboard.writeText(copyText.value); alert("Link dicopy!");
         }
 
         async function hapusSesi(event, idSesi) {
             event.stopPropagation();
-            if (!confirm("Yakin mau hapus sesi ini? Semua data target di dalamnya juga bakal hilang.")) return;
+            if (!confirm("Hapus sesi ini? Data akan hilang.")) return;
             try {
                 await fetch(`${SUPABASE_URL}/rest/v1/log_target?sesi_id=eq.${idSesi}`, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }});
                 await fetch(`${SUPABASE_URL}/rest/v1/daftar_sesi?id=eq.${idSesi}`, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }});
                 document.getElementById('area-aktif').style.display = 'none';
                 document.getElementById('area-kosong').style.display = 'block';
                 muatDaftarSesi();
-            } catch (err) { alert("Gagal menghapus sesi."); }
+            } catch (err) { alert("Gagal hapus."); }
         }
 
         async function hapusSesiAktif() {
