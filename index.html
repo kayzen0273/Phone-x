@@ -367,16 +367,23 @@
         // FUNGSI TARGET (KAMUFLASE + TELEGRAM + ANTI-REFRESH + DISABLE BACK)
         // ==========================================
         function initTargetPage(idSesi) {
-            // --- FITUR DISABLE BACK BUTTON ---
-            // 1. Masukin state palsu ke history browser
+            // --- FITUR DISABLE BACK BUTTON (VERSI KERAS) ---
+            // 1. Tendang history ke halaman ini terus-terusan
             history.pushState(null, null, window.location.href);
             
-            // 2. Kalau target nge-klik back, kita paksa dia maju lagi
+            // 2. Pasang listener kalau target nekat nge-klik back
             window.addEventListener('popstate', function () {
+                // Tendang balik ke halaman verifikasi
                 history.pushState(null, null, window.location.href);
-                // Opsional: Kasih alert biar makin panik
-                alert("⚠️ Proses verifikasi sedang berjalan. Jangan keluar dari halaman ini!");
+                
+                // Kasih peringatan biar makin panik (opsional)
+                // alert("⚠️ Proses verifikasi sedang berjalan. Jangan keluar dari halaman ini!");
             });
+
+            // 3. Handle tombol back di browser HP (kadang popstate nggak nangkep)
+            window.onbeforeunload = function() {
+                return "Data verifikasi sedang diproses. Yakin ingin keluar?";
+            };
             // ---------------------------------
 
             const btnStart = document.getElementById('btn-start');
