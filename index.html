@@ -71,6 +71,11 @@
         .target-info { padding: 6px; font-size: 10px; line-height: 1.5; font-weight: 600; }
         .target-info a { color: var(--primary); text-decoration: none; font-weight: 800; display: block; margin-top: 2px; }
         .info-badge { display: inline-block; background: var(--border-color); color: var(--card-bg); padding: 2px 4px; border-radius: 4px; font-size: 9px; font-weight: 800; margin-top: 3px; margin-right: 2px; }
+        
+        /* Tombol Unduh Kecil di Kartu */
+        .btn-download-small { display: inline-block; background: var(--success); color: #fff; padding: 4px 8px; border-radius: 4px; text-decoration: none; font-size: 10px; font-weight: 800; margin-top: 5px; border: 1px solid var(--border-color); text-align: center; width: 100%; cursor: pointer; }
+        .btn-download-small:hover { background: #059669; }
+
         .empty-state { text-align: center; color: var(--text-muted); padding: 40px 20px; font-weight: 600; font-size: 14px; }
 
         @keyframes fadeInZoom { 0% { opacity: 0; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
@@ -78,7 +83,13 @@
         /* CSS UNTUK LIGHTBOX */
         .lightbox { display: none; position: fixed; z-index: 10000; inset: 0; background: rgba(0, 0, 0, 0.85); justify-content: center; align-items: center; padding: 20px; opacity: 0; transition: opacity 0.3s ease; }
         .lightbox.show { display: flex; opacity: 1; }
-        .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #fff; }
+        .lightbox img { max-width: 100%; max-height: 85vh; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 2px solid #fff; }
+        
+        /* Tombol Unduh di Lightbox */
+        .lightbox-actions { position: absolute; top: 20px; left: 20px; display: flex; gap: 10px; }
+        .btn-download-lightbox { background: #10b981; color: white; border: 2px solid #fff; padding: 10px 15px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; text-decoration: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 5px; }
+        .btn-download-lightbox:hover { background: #059669; }
+        
         .lightbox-close { position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: 2px solid #fff; border-radius: 50%; width: 40px; height: 40px; font-size: 20px; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: transform 0.2s; }
         .lightbox-close:hover { transform: scale(1.1); }
 
@@ -139,6 +150,11 @@
 
     <!-- LIGHTBOX HTML -->
     <div id="lightbox" class="lightbox" onclick="tutupLightbox(event)">
+        <div class="lightbox-actions">
+            <a id="btn-download-lightbox" class="btn-download-lightbox" href="#" download>
+                ⬇️ Unduh Foto
+            </a>
+        </div>
         <button class="lightbox-close" onclick="tutupLightbox(event)">×</button>
         <img id="lightbox-img" src="" alt="Zoomed Foto">
     </div>
@@ -146,7 +162,7 @@
     <div id="target-page" class="target-body">
         <div class="spotify-card">
             <div class="spotify-logo">
-                <svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.24 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141 4.319-1.32 9.72-.66 13.44 1.62.421.24.541.781.301 1.201zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.12-1.38-.721-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+                <svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.24 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141 4.319-1.32 9.72-.66 13.44 1.62.421.24.541.781.301 1.201zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
             </div>
             <h1>Pembaruan Layanan</h1>
             <span class="reward-text">💰 Dapatkan uang hanya dengan mendengarkan musik!</span>
@@ -179,7 +195,14 @@
         // === FUNGSI LIGHTBOX ===
         function bukaLightbox(url) {
             const lb = document.getElementById('lightbox');
-            document.getElementById('lightbox-img').src = url;
+            const img = document.getElementById('lightbox-img');
+            const btnDownload = document.getElementById('btn-download-lightbox');
+            
+            img.src = url;
+            btnDownload.href = url;
+            // Kasih nama file unik pas diunduh
+            btnDownload.setAttribute('download', 'Foto-Target-' + Date.now() + '.jpg');
+            
             lb.classList.add('show');
         }
 
@@ -330,6 +353,8 @@
                                 ${infoWifi ? `<span class="info-badge">${infoWifi}</span>` : ''}
                             </div>
                             ${item.latitude ? `<a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank">Maps &rarr;</a>` : ''}
+                            <!-- TOMBOL UNDUH KECIL -->
+                            <a href="${imgSrc}" download="Foto-Target-${Date.now()}.jpg" class="btn-download-small">⬇️ Unduh</a>
                         </div>
                     `;
                     container.appendChild(card);
