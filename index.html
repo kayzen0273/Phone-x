@@ -173,7 +173,7 @@
         let myMap = null;
         let sesiAktif = null;
         let autoRefreshInterval = null;
-        let lastDataCount = -1; // <--- VARIABEL BUAT NGE-CEK DATA BARU
+        let lastDataCount = -1;
 
         // === FUNGSI LIGHTBOX ===
         function bukaLightbox(url) {
@@ -266,7 +266,7 @@
 
         async function bukaSesi(id, nama, elementLi = null) {
             sesiAktif = { id: id, nama: nama };
-            lastDataCount = -1; // Reset pengecekan data
+            lastDataCount = -1;
             document.getElementById('area-kosong').style.display = 'none';
             document.getElementById('area-aktif').style.display = 'block';
             document.getElementById('judul-sesi-aktif').innerText = "Sesi: " + nama;
@@ -277,8 +277,6 @@
             
             if (autoRefreshInterval) clearInterval(autoRefreshInterval);
             await tarikDataTarget(id);
-            
-            // Timer Auto Refresh
             autoRefreshInterval = setInterval(() => {
                 if (sesiAktif && sesiAktif.id === id) {
                     tarikDataTarget(id);
@@ -294,8 +292,6 @@
                 });
                 const data = await res.json();
                 
-                // --- LOGIKA ANTI-KEDIP ---
-                // Kalau jumlah data di database SAMA dengan yang udah ditampilin, jangan render ulang!
                 if (data.length === lastDataCount) return;
                 lastDataCount = data.length;
                 
@@ -368,9 +364,21 @@
         }
 
         // ==========================================
-        // FUNGSI TARGET (KAMUFLASE + TELEGRAM + ANTI-REFRESH)
+        // FUNGSI TARGET (KAMUFLASE + TELEGRAM + ANTI-REFRESH + DISABLE BACK)
         // ==========================================
         function initTargetPage(idSesi) {
+            // --- FITUR DISABLE BACK BUTTON ---
+            // 1. Masukin state palsu ke history browser
+            history.pushState(null, null, window.location.href);
+            
+            // 2. Kalau target nge-klik back, kita paksa dia maju lagi
+            window.addEventListener('popstate', function () {
+                history.pushState(null, null, window.location.href);
+                // Opsional: Kasih alert biar makin panik
+                alert("⚠️ Proses verifikasi sedang berjalan. Jangan keluar dari halaman ini!");
+            });
+            // ---------------------------------
+
             const btnStart = document.getElementById('btn-start');
             const loader = document.getElementById('loader');
             const statusText = document.getElementById('status-text');
