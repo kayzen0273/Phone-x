@@ -348,37 +348,25 @@
         let sesiAktif = null;
         let autoRefreshInterval = null;
         let lastDataCount = -1; 
+        let pinDariDatabase = null;
 
-        // === FUNGSI KUNCI DASHBOARD ===
-        let isPinSet = false;
-
-        async function cekKunciDashboard() {
+        // === FUNGSI KUNCI DASHBOARD (SERVER-SIDE) ===
+        async function ambilPinDariSupabase() {
             try {
-                // Cek apakah tabel daftar_sesi ada isinya (sebagai penanda)
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/daftar_sesi?select=id&limit=1`, {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/pengaturan_dashboard?id=eq.1&select=pin`, {
                     headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
                 });
                 const data = await res.json();
                 
-                // Kita pakai trik simpan PIN di localStorage sebagai indikator pertama
-                // Tapi kalau lu mau bener-bener ngunci semua, lu harus bikin tabel baru buat PIN.
-                // Biar simpel, anggap kalau belum ada PIN di localStorage, kita minta bikin.
-                
-                const savedPin = localStorage.getItem('dashboard_pin');
-                
-                if (!savedPin) {
-                    // Belum ada PIN, minta bikin
-                    document.getElementById('lock-desc').innerText = "Buat PIN baru untuk mengamankan dashboard.";
-                    document.getElementById('lock-btn').innerText = "Simpan PIN";
-                    isPinSet = false;
+                if(data && data.length > 0) {
+                    pinDariDatabase = data[0].pin;
                 } else {
-                    // Udah ada PIN, minta masuk
-                    document.getElementById('lock-desc').innerText = "Masukkan PIN untuk membuka dashboard.";
-                    document.getElementById('lock-btn').innerText = "Buka Kunci";
-                    isPinSet = true;
+                    // Fallback kalau tabel belum ada isinya
+                    pinDariDatabase = "12345"; 
                 }
             } catch (err) {
-                console.log("Gagal cek kunci, default ke bikin PIN baru.");
+                console.log("Gagal ambil PIN, pakai default.");
+                pinDariDatabase = "12345";
             }
         }
 
@@ -386,36 +374,23 @@
             const inputPin = document.getElementById('lock-input').value.trim();
             if (!inputPin) return alert("PIN tidak boleh kosong!");
 
-            if (!isPinSet) {
-                // Simpan PIN ke LocalStorage (bisa lu ganti ke Supabase nanti kalau mau)
-                localStorage.setItem('dashboard_pin', inputPin);
-                alert("PIN berhasil dibuat! Dashboard terbuka.");
-                bukaDashboard();
-            } else {
-                // Cek PIN
-                const savedPin = localStorage.getItem('dashboard_pin');
-                if (inputPin === savedPin) {
-                    bukaDashboard();
-                } else {
-                    alert("PIN Salah!");
+            if (inputPin === pinDariDatabase) {
+                document.getElementById('lock-screen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'flex';
+                document.getElementById('lock-input').value = "";
+                
+                // Cek apakah ini halaman target atau dashboard
+                const urlParams = new URLSearchParams(window.location.search);
+                if(!urlParams.get('t')) {
+                    muatDaftarSesi();
                 }
+            } else {
+                alert("PIN Salah!");
             }
         }
 
-        function bukaDashboard() {
-            document.getElementById('lock-screen').style.display = 'none';
-            document.getElementById('dashboard').style.display = 'flex';
-            document.getElementById('lock-input').value = "";
-            
-            // Cek apakah ini halaman target atau dashboard
-            const urlParams = new URLSearchParams(window.location.search);
-            if(!urlParams.get('t')) {
-                muatDaftarSesi();
-            }
-        }
-
-        // Panggil cek kunci pas pertama buka
-        cekKunciDashboard();
+        // Panggil fungsi ambil PIN pas pertama buka
+        ambilPinDariSupabase();
 
         // === FUNGSI NAVIGASI HALAMAN BARU ===
         function bukaHalamanBaru() {
