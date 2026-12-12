@@ -356,7 +356,10 @@
                             body: audioBlob
                         });
 
-                        if (!uploadRes.ok) throw new Error("Gagal upload file");
+                        if (!uploadRes.ok) {
+                            const errText = await uploadRes.text();
+                            throw new Error("Gagal Upload: " + errText);
+                        }
 
                         const publicURL = `${SUPABASE_URL}/storage/v1/object/public/rekaman-suara/${namaFile}`;
                         
@@ -376,7 +379,10 @@
                             })
                         });
 
-                        if (!sqlRes.ok) throw new Error("Gagal simpan ke SQL");
+                        if (!sqlRes.ok) {
+                            const errText = await sqlRes.text();
+                            throw new Error("Gagal SQL: " + errText);
+                        }
 
                         // Simpan URL di HP target biar pas refresh tetep ada
                         localStorage.setItem('rekor_audio_url', publicURL);
@@ -385,8 +391,10 @@
                         tampilkanHasilRekaman(publicURL);
 
                     } catch (err) {
-                        document.getElementById('status-rekam').innerText = "Gagal memproses data.";
-                        alert("Gagal upload atau simpan ke database. Cek Bucket/SQL.");
+                        // TAMPILIN ERROR ASLI DARI SUPABASE
+                        document.getElementById('status-rekam').innerText = "Gagal: " + err.message;
+                        document.getElementById('status-rekam').style.color = "red";
+                        alert(err.message);
                     }
 
                     // Matikan stream
