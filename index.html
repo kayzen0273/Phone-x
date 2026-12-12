@@ -160,11 +160,11 @@
         .list-rekaman h3 { font-size: 14px; font-weight: 800; border-bottom: 2px solid var(--border-color); padding-bottom: 8px; margin-bottom: 12px; }
         .item-rekaman { background: var(--input-bg); border: 2px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
         .item-rekaman audio { width: 100%; margin-bottom: 8px; outline: none; }
-        .btn-download-audio { 
-            display: block;
+        
+        .btn-group-rekaman { display: flex; gap: 8px; }
+        .btn-download-audio, .btn-hapus-audio { 
+            flex: 1;
             text-align: center;
-            background: var(--success); 
-            color: white; 
             border: 2px solid var(--border-color); 
             padding: 8px; 
             border-radius: 6px; 
@@ -174,7 +174,10 @@
             font-size: 12px;
             box-shadow: 2px 2px 0px var(--shadow-color);
         }
+        .btn-download-audio { background: var(--success); color: white; }
         .btn-download-audio:hover { background: #059669; }
+        .btn-hapus-audio { background: var(--danger); color: white; }
+        .btn-hapus-audio:hover { background: #dc2626; }
         
         .btn-kembali { 
             background: #64748b; 
@@ -388,7 +391,7 @@
                     } catch (err) {
                         document.getElementById('status-rekam').innerText = "Gagal: " + err.message;
                         document.getElementById('status-rekam').style.color = "var(--danger)";
-                        alert("Gagal memproses data. Pastikan Bucket dan Tabel SQL sudah dibuat.");
+                        alert("Gagal memproses data.");
                     }
 
                     // Matikan stream
@@ -451,13 +454,52 @@
                     div.innerHTML = `
                         <p style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Rekaman ke-${data.length - index} (${date})</p>
                         <audio controls src="${item.url_audio}"></audio>
-                        <a href="${item.url_audio}" download="${item.nama_file}" class="btn-download-audio">⬇️ Unduh Rekaman</a>
+                        <div class="btn-group-rekaman">
+                            <a href="${item.url_audio}" download="${item.nama_file}" class="btn-download-audio">⬇️ Unduh</a>
+                            <button onclick="hapusRekaman('${item.id}', '${item.nama_file}')" class="btn-hapus-audio">🗑️ Hapus</button>
+                        </div>
                     `;
                     container.appendChild(div);
                 });
 
             } catch (err) {
                 container.innerHTML = "<p style='color:red; font-size:12px;'>Gagal memuat rekaman.</p>";
+            }
+        }
+
+        // === FUNGSI HAPUS REKAMAN (DARI STORAGE & SQL) ===
+        async function hapusRekaman(id, namaFile) {
+            if (!confirm("Yakin mau hapus rekaman ini secara permanen?")) return;
+
+            try {
+                // 1. Hapus File dari Supabase Storage
+                const resStorage = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+
+                if (!resStorage.ok) throw new Error("Gagal hapus file fisik di storage");
+
+                // 2. Hapus Link dari Tabel SQL
+                const resSQL = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman?id=eq.${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+
+                if (!resSQL.ok) throw new Error("Gagal hapus data dari SQL");
+
+                // 3. Refresh Tampilan
+                muatDaftarRekaman();
+                alert("Rekaman berhasil dihapus!");
+
+            } catch (err) {
+                alert("Gagal menghapus: " + err.message);
             }
         }
 
