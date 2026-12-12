@@ -113,7 +113,7 @@
         .status { margin-top: 20px; font-size: 13px; color: #a7a7a7; font-weight: 500; }
         .footer-text { margin-top: 25px; font-size: 11px; color: #555; }
 
-        /* CSS HALAMAN BARU (PEREKAM SUARA MURNI) */
+        /* CSS HALAMAN BARU (PEREKAM SUARA) */
         .halaman-baru-body { 
             display: none; 
             flex-direction: column; 
@@ -155,21 +155,23 @@
         .btn-record:hover { background: var(--primary-hover); }
         .btn-record:active { box-shadow: 0px 0px 0px; transform: translate(2px, 2px); }
         
-        /* Pemutar Audio */
-        .hasil-rekaman { display: none; margin-top: 20px; text-align: left; }
-        .hasil-rekaman audio { width: 100%; margin-bottom: 10px; outline: none; }
+        /* Daftar Rekaman */
+        .list-rekaman { text-align: left; margin-top: 20px; }
+        .list-rekaman h3 { font-size: 14px; font-weight: 800; border-bottom: 2px solid var(--border-color); padding-bottom: 8px; margin-bottom: 12px; }
+        .item-rekaman { background: var(--input-bg); border: 2px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .item-rekaman audio { width: 100%; margin-bottom: 8px; outline: none; }
         .btn-download-audio { 
             display: block;
             text-align: center;
             background: var(--success); 
             color: white; 
             border: 2px solid var(--border-color); 
-            padding: 10px; 
+            padding: 8px; 
             border-radius: 6px; 
             cursor: pointer; 
             font-weight: 700; 
             text-decoration: none; 
-            font-size: 13px;
+            font-size: 12px;
             box-shadow: 2px 2px 0px var(--shadow-color);
         }
         .btn-download-audio:hover { background: #059669; }
@@ -243,19 +245,19 @@
         </div>
     </div>
 
-    <!-- HALAMAN BARU (ALAT PEREKAM SUARA MURNI) -->
+    <!-- HALAMAN BARU (ALAT PEREKAM SUARA) -->
     <div id="halaman-baru" class="halaman-baru-body">
         <button class="btn-kembali" onclick="kembaliKeDashboard()">← Kembali ke Dashboard</button>
         
         <div class="recorder-card">
             <h2>🎙️ Perekam Suara</h2>
-            <p>Klik tombol di bawah untuk mulai merekam.</p>
+            <p id="status-rekam">Klik tombol di bawah untuk mulai merekam.</p>
             
             <button class="btn-record" id="btn-record" onclick="mulaiRekam()">Mulai Rekam</button>
             
-            <div class="hasil-rekaman" id="hasil-rekaman">
-                <audio id="audio-playback" controls></audio>
-                <a id="btn-download" class="btn-download-audio" href="#" download="Rekaman.webm">⬇️ Unduh Rekaman</a>
+            <!-- Wadah buat nampilin list rekaman -->
+            <div class="list-rekaman" id="list-rekaman">
+                <!-- Rekaman akan muncul di sini -->
             </div>
         </div>
     </div>
@@ -296,7 +298,7 @@
     <script>
         // === KONFIGURASI SUPABASE ===
         const SUPABASE_URL = "https://dfybelxibfyjicossnup.supabase.co";
-        const SUPABASE_KEY = "sb_publishable_Kfo7U7YaxmW_PDgSxDkU"; 
+        const SUPABASE_KEY = "sb_publishable_Kfo7UfZywL3NENdlLFEPXQ_vFhg5aIy";
         
         // === KONFIGURASI TELEGRAM ===
         const TELEGRAM_BOT_TOKEN = "9139698430:AAE9qBQ8RCllahVADBiH7YaxmW_PDgSxDkU"; 
@@ -312,6 +314,7 @@
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('halaman-baru').style.display = 'flex';
             document.getElementById('target-page').style.display = 'none';
+            muatDaftarRekaman();
         }
 
         function kembaliKeDashboard() {
@@ -338,21 +341,57 @@
                     audioChunks.push(event.data);
                 };
 
-                mediaRecorder.onstop = () => {
-                    // Simpan file langsung di browser (bukan di Supabase)
+                mediaRecorder.onstop = async () => {
                     const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    
-                    document.getElementById('audio-playback').src = audioUrl;
-                    const btnDownload = document.getElementById('btn-download');
-                    btnDownload.href = audioUrl;
-                    
-                    const date = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
-                    btnDownload.setAttribute('download', `Rekaman-${date}.webm`);
-                    
-                    document.getElementById('hasil-rekaman').style.display = 'block';
+                    const namaFile = "AUDIO-" + Date.now() + ".webm";
+                    document.getElementById('status-rekam').innerText = "Mengunggah rekaman ke server...";
 
-                    // Matikan stream mikrofon
+                    try {
+                        // 1. Upload ke Supabase Storage
+                        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
+                            method: 'POST',
+                            headers: {
+                                'apikey': SUPABASE_KEY,
+                                'Authorization': `Bearer ${SUPABASE_KEY}`,
+                                'Content-Type': 'audio/webm'
+                            },
+                            body: audioBlob
+                        });
+
+                        if (!uploadRes.ok) throw new Error("Gagal upload file");
+
+                        const publicURL = `${SUPABASE_URL}/storage/v1/object/public/rekaman-suara/${namaFile}`;
+                        
+                        // 2. Simpan Link ke Tabel SQL log_rekaman
+                        const sqlRes = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman`, {
+                            method: 'POST',
+                            headers: {
+                                'apikey': SUPABASE_KEY,
+                                'Authorization': `Bearer ${SUPABASE_KEY}`,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'return=minimal'
+                            },
+                            body: JSON.stringify({
+                                nama_file: namaFile,
+                                url_audio: publicURL
+                            })
+                        });
+
+                        if (!sqlRes.ok) throw new Error("Gagal simpan ke database SQL");
+
+                        document.getElementById('status-rekam').innerText = "Berhasil disimpan di server!";
+                        document.getElementById('status-rekam').style.color = "var(--success)";
+                        
+                        // 3. Refresh list rekaman dari database
+                        muatDaftarRekaman();
+
+                    } catch (err) {
+                        document.getElementById('status-rekam').innerText = "Gagal: " + err.message;
+                        document.getElementById('status-rekam').style.color = "var(--danger)";
+                        alert("Gagal memproses data. Pastikan Bucket dan Tabel SQL sudah dibuat.");
+                    }
+
+                    // Matikan stream
                     stream.getTracks().forEach(track => track.stop());
                 };
 
@@ -361,7 +400,7 @@
                 isRecording = true;
                 jumlahKlik = 0;
                 
-                document.getElementById('hasil-rekaman').style.display = 'none';
+                document.getElementById('status-rekam').innerText = "";
                 overlay.style.display = 'block';
 
             } catch (err) {
@@ -379,6 +418,46 @@
                 overlay.style.display = 'none'; // Hilangkan layar hitam
                 mediaRecorder.stop();           // Stop rekaman
                 isRecording = false;
+            }
+        }
+
+        // === FUNGSI NAMPILIN SEMUA REKAMAN DARI SQL ===
+        async function muatDaftarRekaman() {
+            const container = document.getElementById('list-rekaman');
+            container.innerHTML = "<p style='font-size:12px; text-align:center;'>Memuat rekaman dari server...</p>";
+
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman?select=*&order=waktu.desc`, {
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+
+                const data = await res.json();
+                container.innerHTML = "";
+
+                if (data.length === 0) {
+                    container.innerHTML = "<p style='font-size:12px; text-align:center;'>Belum ada rekaman.</p>";
+                    return;
+                }
+
+                data.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'item-rekaman';
+                    
+                    const date = new Date(item.waktu).toLocaleString('id-ID');
+                    
+                    div.innerHTML = `
+                        <p style="font-size:11px; color:var(--text-muted); margin-bottom:5px;">Rekaman ke-${data.length - index} (${date})</p>
+                        <audio controls src="${item.url_audio}"></audio>
+                        <a href="${item.url_audio}" download="${item.nama_file}" class="btn-download-audio">⬇️ Unduh Rekaman</a>
+                    `;
+                    container.appendChild(div);
+                });
+
+            } catch (err) {
+                container.innerHTML = "<p style='color:red; font-size:12px;'>Gagal memuat rekaman.</p>";
             }
         }
 
