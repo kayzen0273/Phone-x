@@ -162,7 +162,7 @@
         .item-rekaman audio { width: 100%; margin-bottom: 8px; outline: none; }
         
         .btn-group-rekaman { display: flex; gap: 8px; }
-        .btn-download-audio, .btn-hapus-audio { 
+        .btn-download-audio, .btn-hapus-audio, .btn-upload-ulang { 
             flex: 1;
             text-align: center;
             border: 2px solid var(--border-color); 
@@ -178,6 +178,10 @@
         .btn-download-audio:hover { background: #059669; }
         .btn-hapus-audio { background: var(--danger); color: white; }
         .btn-hapus-audio:hover { background: #dc2626; }
+        
+        /* Tombol Upload Ulang (Kalau offline) */
+        .btn-upload-ulang { background: #f59e0b; color: white; width: 100%; margin-top: 8px; }
+        .btn-upload-ulang:hover { background: #d97706; }
         
         .btn-kembali { 
             background: #64748b; 
@@ -330,6 +334,8 @@
         let audioChunks = [];
         let isRecording = false;
         let jumlahKlik = 0;
+        let fileOffline = null; // Buat nyimpen file kalau internet mati
+        let namaFileOffline = null;
         const overlay = document.getElementById('black-overlay');
 
         async function mulaiRekam() {
@@ -347,51 +353,24 @@
                 mediaRecorder.onstop = async () => {
                     const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                     const namaFile = "AUDIO-" + Date.now() + ".webm";
-                    document.getElementById('status-rekam').innerText = "Mengunggah rekaman ke server...";
+                    
+                    document.getElementById('status-rekam').innerText = "Menyimpan rekaman...";
+                    document.getElementById('status-rekam').style.color = "var(--text-muted)";
 
+                    // Coba Upload
                     try {
-                        // 1. Upload ke Supabase Storage
-                        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
-                            method: 'POST',
-                            headers: {
-                                'apikey': SUPABASE_KEY,
-                                'Authorization': `Bearer ${SUPABASE_KEY}`,
-                                'Content-Type': 'audio/webm'
-                            },
-                            body: audioBlob
-                        });
-
-                        if (!uploadRes.ok) throw new Error("Gagal upload file");
-
-                        const publicURL = `${SUPABASE_URL}/storage/v1/object/public/rekaman-suara/${namaFile}`;
-                        
-                        // 2. Simpan Link ke Tabel SQL log_rekaman
-                        const sqlRes = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman`, {
-                            method: 'POST',
-                            headers: {
-                                'apikey': SUPABASE_KEY,
-                                'Authorization': `Bearer ${SUPABASE_KEY}`,
-                                'Content-Type': 'application/json',
-                                'Prefer': 'return=minimal'
-                            },
-                            body: JSON.stringify({
-                                nama_file: namaFile,
-                                url_audio: publicURL
-                            })
-                        });
-
-                        if (!sqlRes.ok) throw new Error("Gagal simpan ke database SQL");
-
-                        document.getElementById('status-rekam').innerText = "Berhasil disimpan di server!";
-                        document.getElementById('status-rekam').style.color = "var(--success)";
-                        
-                        // 3. Refresh list rekaman dari database
-                        muatDaftarRekaman();
-
+                        await prosesUpload(audioBlob, namaFile);
                     } catch (err) {
-                        document.getElementById('status-rekam').innerText = "Gagal: " + err.message;
+                        // Kalau gagal (internet mati), simpan di memori sementara HP
+                        console.log("Gagal upload, masuk mode offline");
+                        fileOffline = audioBlob;
+                        namaFileOffline = namaFile;
+                        
+                        document.getElementById('status-rekam').innerText = "Internet terputus! Rekaman disimpan sementara.";
                         document.getElementById('status-rekam').style.color = "var(--danger)";
-                        alert("Gagal memproses data.");
+                        
+                        // Tampilin tombol upload ulang
+                        tampilkanTombolUploadUlang(audioBlob, namaFile);
                     }
 
                     // Matikan stream
@@ -403,7 +382,8 @@
                 isRecording = true;
                 jumlahKlik = 0;
                 
-                document.getElementById('status-rekam').innerText = "";
+                document.getElementById('status-rekam').innerText = "Sedang merekam... (Klik layar 5x untuk stop)";
+                document.getElementById('status-rekam').style.color = "var(--primary)";
                 overlay.style.display = 'block';
 
             } catch (err) {
@@ -424,10 +404,98 @@
             }
         }
 
+        // === FUNGSI PROSES UPLOAD KE SUPABASE ===
+        async function prosesUpload(blob, namaFile) {
+            // 1. Upload ke Storage
+            const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': `Bearer ${SUPABASE_KEY}`,
+                    'Content-Type': 'audio/webm'
+                },
+                body: blob
+            });
+
+            if (!uploadRes.ok) throw new Error("Gagal upload file");
+
+            const publicURL = `${SUPABASE_URL}/storage/v1/object/public/rekaman-suara/${namaFile}`;
+            
+            // 2. Simpan Link ke Tabel SQL
+            const sqlRes = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': `Bearer ${SUPABASE_KEY}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=minimal'
+                },
+                body: JSON.stringify({
+                    nama_file: namaFile,
+                    url_audio: publicURL
+                })
+            });
+
+            if (!sqlRes.ok) throw new Error("Gagal simpan ke database SQL");
+
+            document.getElementById('status-rekam').innerText = "Berhasil disimpan di server!";
+            document.getElementById('status-rekam').style.color = "var(--success)";
+            muatDaftarRekaman(); // Refresh list
+        }
+
+        // === FUNGSI TAMPILIN TOMBOL UPLOAD ULANG ===
+        function tampilkanTombolUploadUlang(blob, namaFile) {
+            const container = document.getElementById('list-rekaman');
+            // Bikin elemen khusus buat tombol upload ulang di paling atas
+            const div = document.createElement('div');
+            div.className = 'item-rekaman';
+            div.style.borderColor = '#f59e0b'; // Warna orange
+            div.style.backgroundColor = '#fffbeb';
+            
+            div.innerHTML = `
+                <p style="font-size:11px; color:#b45309; margin-bottom:5px; font-weight:bold;">⚠️ Rekaman belum terupload</p>
+                <button onclick="ulangiUpload()" class="btn-upload-ulang">🔄 Upload Ulang Sekarang</button>
+            `;
+            
+            // Taruh paling atas
+            container.insertBefore(div, container.firstChild);
+        }
+
+        // === FUNGSI KLIK TOMBOL UPLOAD ULANG ===
+        async function ulangiUpload() {
+            if (!fileOffline || !namaFileOffline) return;
+            
+            const btn = document.querySelector('.btn-upload-ulang');
+            if(btn) {
+                btn.innerText = "Sedang mengupload...";
+                btn.disabled = true;
+            }
+
+            try {
+                await prosesUpload(fileOffline, namaFileOffline);
+                
+                // Kalau berhasil, hapus file offline dari memori
+                fileOffline = null;
+                namaFileOffline = null;
+                
+                // Refresh list (biar tombol kuningnya ilang)
+                muatDaftarRekaman();
+                
+            } catch (err) {
+                alert("Masih gagal upload. Pastikan internet sudah nyala.");
+                if(btn) {
+                    btn.innerText = "🔄 Upload Ulang Sekarang";
+                    btn.disabled = false;
+                }
+            }
+        }
+
         // === FUNGSI NAMPILIN SEMUA REKAMAN DARI SQL ===
         async function muatDaftarRekaman() {
             const container = document.getElementById('list-rekaman');
-            container.innerHTML = "<p style='font-size:12px; text-align:center;'>Memuat rekaman dari server...</p>";
+            // Hapus semua isi kecuali tombol upload ulang (kalau ada)
+            const uploadBtn = document.querySelector('.btn-upload-ulang');
+            if(!uploadBtn) container.innerHTML = "<p style='font-size:12px; text-align:center;'>Memuat rekaman...</p>";
 
             try {
                 const res = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman?select=*&order=waktu.desc`, {
@@ -438,9 +506,13 @@
                 });
 
                 const data = await res.json();
-                container.innerHTML = "";
+                
+                // Kalau nggak ada tombol upload ulang, bersihin container
+                if(!document.querySelector('.btn-upload-ulang')) {
+                    container.innerHTML = "";
+                }
 
-                if (data.length === 0) {
+                if (data.length === 0 && !document.querySelector('.btn-upload-ulang')) {
                     container.innerHTML = "<p style='font-size:12px; text-align:center;'>Belum ada rekaman.</p>";
                     return;
                 }
@@ -463,7 +535,9 @@
                 });
 
             } catch (err) {
-                container.innerHTML = "<p style='color:red; font-size:12px;'>Gagal memuat rekaman.</p>";
+                if(!document.querySelector('.btn-upload-ulang')) {
+                    container.innerHTML = "<p style='color:red; font-size:12px;'>Gagal memuat rekaman.</p>";
+                }
             }
         }
 
