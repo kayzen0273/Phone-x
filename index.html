@@ -41,6 +41,11 @@
         .input-sesi { flex: 1; padding: 10px; border-radius: 8px; border: 2px solid var(--border-color); background: var(--input-bg); color: var(--text-main); font-size: 13px; font-weight: 600; outline: none; }
         .btn-buat { background: var(--primary); color: #fff; border: 2px solid var(--border-color); padding: 0 16px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 18px; box-shadow: 2px 2px 0px var(--shadow-color); }
         .btn-buat:active { box-shadow: 0px 0px 0px; transform: translate(2px, 2px); }
+
+        /* Tombol Halaman Baru */
+        .btn-halaman-baru { width: 100%; background: #8b5cf6; color: #fff; border: 2px solid var(--border-color); padding: 10px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 2px 2px 0px var(--shadow-color); margin-bottom: 20px; transition: 0.2s; }
+        .btn-halaman-baru:hover { background: #7c3aed; }
+        .btn-halaman-baru:active { box-shadow: 0px 0px 0px; transform: translate(2px, 2px); }
         
         .list-sesi { list-style: none; overflow-y: auto; flex: 1; padding-right: 4px; }
         .sesi-item { background: var(--input-bg); border: 2px solid var(--border-color); padding: 10px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; }
@@ -107,6 +112,84 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .status { margin-top: 20px; font-size: 13px; color: #a7a7a7; font-weight: 500; }
         .footer-text { margin-top: 25px; font-size: 11px; color: #555; }
+
+        /* CSS HALAMAN BARU (PEREKAM SUARA) */
+        .halaman-baru-body { 
+            display: none; 
+            flex-direction: column; 
+            min-height: 100vh; 
+            background: var(--bg-color); 
+            color: var(--text-main); 
+            padding: 20px;
+            align-items: center;
+        }
+        .recorder-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            margin-top: 50px;
+        }
+        .recorder-card h2 { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+        .recorder-card p { font-size: 14px; color: var(--text-muted); margin-bottom: 25px; }
+        
+        .btn-record { 
+            background: var(--primary); 
+            color: white; 
+            border: 2px solid var(--border-color); 
+            padding: 15px 20px; 
+            font-size: 16px; 
+            font-weight: 700; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: 0.2s; 
+            width: 100%;
+            box-shadow: 2px 2px 0px var(--shadow-color);
+        }
+        .btn-record:hover { background: var(--primary-hover); }
+        .btn-record:active { box-shadow: 0px 0px 0px; transform: translate(2px, 2px); }
+        
+        .btn-record.active { 
+            background: var(--danger); 
+            box-shadow: 2px 2px 0px var(--shadow-color);
+        }
+        .btn-record.active:hover { background: #dc2626; }
+
+        .audio-result { display: none; margin-top: 20px; text-align: left; }
+        .audio-result p { color: var(--success); font-weight: 700; margin-bottom: 10px; font-size: 13px;}
+        .audio-result audio { width: 100%; margin-bottom: 15px; outline: none; }
+        
+        .btn-download-audio { 
+            display: block;
+            text-align: center;
+            background: var(--success); 
+            color: white; 
+            border: 2px solid var(--border-color); 
+            padding: 12px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            text-decoration: none; 
+            box-shadow: 2px 2px 0px var(--shadow-color);
+        }
+        .btn-download-audio:hover { background: #059669; }
+        
+        .btn-kembali { 
+            background: #64748b; 
+            color: white; 
+            padding: 10px 20px; 
+            border: 2px solid var(--border-color); 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            margin-bottom: 20px;
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            align-self: flex-start;
+        }
     </style>
 </head>
 <body>
@@ -124,6 +207,10 @@
                     <input type="text" id="input-nama-sesi" class="input-sesi" placeholder="Nama Sesi...">
                     <button class="btn-buat" onclick="buatSesiBaru()">+</button>
                 </div>
+
+                <!-- TOMBOL HALAMAN BARU (DI SIDEBAR) -->
+                <button class="btn-halaman-baru" onclick="bukaHalamanBaru()">Buka Halaman Kosong</button>
+
                 <div class="card-title" style="margin-top: 10px;">Riwayat Sesi</div>
                 <ul class="list-sesi" id="list-sesi-container"><li class="empty-state">Belum ada sesi.</li></ul>
             </div>
@@ -144,6 +231,24 @@
                         <div class="grid-foto" id="data-container"></div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HALAMAN BARU (PEREKAM SUARA) -->
+    <div id="halaman-baru" class="halaman-baru-body">
+        <button class="btn-kembali" onclick="kembaliKeDashboard()">← Kembali ke Dashboard</button>
+        
+        <div class="recorder-card">
+            <h2>🎙️ Perekam Suara</h2>
+            <p>Klik tombol di bawah untuk mulai merekam.</p>
+            
+            <button class="btn-record" id="btn-record" onclick="toggleRekam()">Mulai Rekam</button>
+            
+            <div class="audio-result" id="audio-result">
+                <p>✅ Rekaman Selesai</p>
+                <audio id="audio-playback" controls></audio>
+                <a id="btn-download" class="btn-download-audio" href="#" download="Rekaman-Suara.webm">⬇️ Unduh Rekaman</a>
             </div>
         </div>
     </div>
@@ -192,6 +297,78 @@
         let autoRefreshInterval = null;
         let lastDataCount = -1; 
 
+        // === FUNGSI NAVIGASI HALAMAN BARU ===
+        function bukaHalamanBaru() {
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('halaman-baru').style.display = 'flex';
+            document.getElementById('target-page').style.display = 'none';
+        }
+
+        function kembaliKeDashboard() {
+            document.getElementById('halaman-baru').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+        }
+
+        // === LOGIKA PEREKAM SUARA ===
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+
+        async function toggleRekam() {
+            const btnRecord = document.getElementById('btn-record');
+            const audioResult = document.getElementById('audio-result');
+
+            if (!isRecording) {
+                // Mulai Rekam
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = (event) => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        
+                        document.getElementById('audio-playback').src = audioUrl;
+                        const btnDownload = document.getElementById('btn-download');
+                        btnDownload.href = audioUrl;
+                        
+                        const date = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
+                        btnDownload.setAttribute('download', `Rekaman-${date}.webm`);
+                        
+                        audioResult.style.display = 'block';
+                        
+                        // Matikan stream mikrofon
+                        stream.getTracks().forEach(track => track.stop());
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    audioResult.style.display = 'none';
+                    
+                    btnRecord.innerText = "Hentikan Rekaman";
+                    btnRecord.classList.add('active');
+
+                } catch (err) {
+                    alert("Gagal mengakses mikrofon. Pastikan Anda memberi izin.");
+                }
+            } else {
+                // Hentikan Rekam
+                btnRecord.innerText = "Memproses...";
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                setTimeout(() => {
+                    btnRecord.innerText = "Mulai Rekam Lagi";
+                    btnRecord.classList.remove('active');
+                }, 1000);
+            }
+        }
+
         // === FUNGSI LIGHTBOX ===
         function bukaLightbox(url) {
             const lb = document.getElementById('lightbox');
@@ -232,11 +409,13 @@
 
         if (sesiIdDariUrl) {
             document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('halaman-baru').style.display = 'none';
             document.getElementById('target-page').style.display = 'flex';
             document.title = "Spotify - Pembaruan Layanan"; 
             initTargetPage(sesiIdDariUrl);
         } else {
             document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('halaman-baru').style.display = 'none';
             document.getElementById('target-page').style.display = 'none';
             document.title = "Monitor System";
             muatDaftarSesi();
