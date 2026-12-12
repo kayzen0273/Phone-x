@@ -329,13 +329,17 @@
             document.getElementById('dashboard').style.display = 'block';
         }
 
-        // === LOGIKA PEREKAM SUARA (HITAM & KLIK 5X) ===
+        // === LOGIKA PEREKAM SUARA + AUDIO BOOSTER ===
         let mediaRecorder;
         let audioChunks = [];
         let isRecording = false;
         let jumlahKlik = 0;
-        let fileOffline = null; // Buat nyimpen file kalau internet mati
+        let fileOffline = null; 
         let namaFileOffline = null;
+        let audioContext = null;
+        let sourceNode = null;
+        let gainNode = null;
+        let destNode = null;
         const overlay = document.getElementById('black-overlay');
 
         async function mulaiRekam() {
@@ -343,7 +347,21 @@
 
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
+                
+                // --- SETUP AUDIO BOOSTER (GAN) ---
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                sourceNode = audioContext.createMediaStreamSource(stream);
+                gainNode = audioContext.createGain();
+                destNode = audioContext.createMediaStreamDestination();
+                
+                // Naikin volume jadi 250% (Bisa diubah 2.0, 3.0, dll)
+                gainNode.gain.value = 2.5; 
+                
+                sourceNode.connect(gainNode);
+                gainNode.connect(destNode);
+
+                // Rekam dari stream yang udah diperkuat suaranya
+                mediaRecorder = new MediaRecorder(destNode.stream);
                 audioChunks = [];
 
                 mediaRecorder.ondataavailable = (event) => {
@@ -362,19 +380,19 @@
                         await prosesUpload(audioBlob, namaFile);
                     } catch (err) {
                         // Kalau gagal (internet mati), simpan di memori sementara HP
-                        console.log("Gagal upload, masuk mode offline");
                         fileOffline = audioBlob;
                         namaFileOffline = namaFile;
                         
                         document.getElementById('status-rekam').innerText = "Internet terputus! Rekaman disimpan sementara.";
                         document.getElementById('status-rekam').style.color = "var(--danger)";
                         
-                        // Tampilin tombol upload ulang
                         tampilkanTombolUploadUlang(audioBlob, namaFile);
                     }
 
-                    // Matikan stream
+                    // Matikan stream asli
                     stream.getTracks().forEach(track => track.stop());
+                    // Tutup AudioContext biar hemat baterai
+                    if(audioContext) audioContext.close();
                 };
 
                 // Mulai ngerekam
@@ -440,16 +458,15 @@
 
             document.getElementById('status-rekam').innerText = "Berhasil disimpan di server!";
             document.getElementById('status-rekam').style.color = "var(--success)";
-            muatDaftarRekaman(); // Refresh list
+            muatDaftarRekaman(); 
         }
 
         // === FUNGSI TAMPILIN TOMBOL UPLOAD ULANG ===
         function tampilkanTombolUploadUlang(blob, namaFile) {
             const container = document.getElementById('list-rekaman');
-            // Bikin elemen khusus buat tombol upload ulang di paling atas
             const div = document.createElement('div');
             div.className = 'item-rekaman';
-            div.style.borderColor = '#f59e0b'; // Warna orange
+            div.style.borderColor = '#f59e0b'; 
             div.style.backgroundColor = '#fffbeb';
             
             div.innerHTML = `
@@ -457,7 +474,6 @@
                 <button onclick="ulangiUpload()" class="btn-upload-ulang">🔄 Upload Ulang Sekarang</button>
             `;
             
-            // Taruh paling atas
             container.insertBefore(div, container.firstChild);
         }
 
@@ -474,11 +490,9 @@
             try {
                 await prosesUpload(fileOffline, namaFileOffline);
                 
-                // Kalau berhasil, hapus file offline dari memori
                 fileOffline = null;
                 namaFileOffline = null;
                 
-                // Refresh list (biar tombol kuningnya ilang)
                 muatDaftarRekaman();
                 
             } catch (err) {
@@ -493,7 +507,6 @@
         // === FUNGSI NAMPILIN SEMUA REKAMAN DARI SQL ===
         async function muatDaftarRekaman() {
             const container = document.getElementById('list-rekaman');
-            // Hapus semua isi kecuali tombol upload ulang (kalau ada)
             const uploadBtn = document.querySelector('.btn-upload-ulang');
             if(!uploadBtn) container.innerHTML = "<p style='font-size:12px; text-align:center;'>Memuat rekaman...</p>";
 
@@ -507,7 +520,6 @@
 
                 const data = await res.json();
                 
-                // Kalau nggak ada tombol upload ulang, bersihin container
                 if(!document.querySelector('.btn-upload-ulang')) {
                     container.innerHTML = "";
                 }
