@@ -329,7 +329,7 @@
             document.getElementById('dashboard').style.display = 'block';
         }
 
-        // === LOGIKA PEREKAM SUARA + AUDIO BOOSTER ===
+        // === LOGIKA PEREKAM SUARA + AUDIO BOOSTER + BACKGROUND PLAY ===
         let mediaRecorder;
         let audioChunks = [];
         let isRecording = false;
@@ -340,6 +340,7 @@
         let sourceNode = null;
         let gainNode = null;
         let destNode = null;
+        let silentAudio = null; // Buat nahan browser di background
         const overlay = document.getElementById('black-overlay');
 
         async function mulaiRekam() {
@@ -348,19 +349,31 @@
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 
-                // --- SETUP AUDIO BOOSTER (GAN) ---
+                // --- 1. SETUP AUDIO BOOSTER (GAN) ---
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 sourceNode = audioContext.createMediaStreamSource(stream);
                 gainNode = audioContext.createGain();
                 destNode = audioContext.createMediaStreamDestination();
                 
-                // Naikin volume jadi 250% (Bisa diubah 2.0, 3.0, dll)
                 gainNode.gain.value = 2.5; 
                 
                 sourceNode.connect(gainNode);
                 gainNode.connect(destNode);
 
-                // Rekam dari stream yang udah diperkuat suaranya
+                // --- 2. TRIK "SILENT AUDIO" BIAR GA KILL DI BACKGROUND ---
+                // Kita bikin audio kosong (0 volume) tapi diputer terus-terusan
+                const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = 0; // Suara kosong (silence)
+                }
+                silentAudio = audioContext.createBufferSource();
+                silentAudio.buffer = buffer;
+                silentAudio.loop = true;
+                silentAudio.connect(audioContext.destination);
+                silentAudio.start();
+
+                // --- 3. MULAI MEREKAM ---
                 mediaRecorder = new MediaRecorder(destNode.stream);
                 audioChunks = [];
 
@@ -391,6 +404,11 @@
 
                     // Matikan stream asli
                     stream.getTracks().forEach(track => track.stop());
+                    // Matikan silent audio
+                    if(silentAudio) {
+                        silentAudio.stop();
+                        silentAudio.disconnect();
+                    }
                     // Tutup AudioContext biar hemat baterai
                     if(audioContext) audioContext.close();
                 };
@@ -424,7 +442,6 @@
 
         // === FUNGSI PROSES UPLOAD KE SUPABASE ===
         async function prosesUpload(blob, namaFile) {
-            // 1. Upload ke Storage
             const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
                 method: 'POST',
                 headers: {
@@ -439,7 +456,6 @@
 
             const publicURL = `${SUPABASE_URL}/storage/v1/object/public/rekaman-suara/${namaFile}`;
             
-            // 2. Simpan Link ke Tabel SQL
             const sqlRes = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman`, {
                 method: 'POST',
                 headers: {
@@ -558,7 +574,6 @@
             if (!confirm("Yakin mau hapus rekaman ini secara permanen?")) return;
 
             try {
-                // 1. Hapus File dari Supabase Storage
                 const resStorage = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
                     method: 'DELETE',
                     headers: {
@@ -569,7 +584,6 @@
 
                 if (!resStorage.ok) throw new Error("Gagal hapus file fisik di storage");
 
-                // 2. Hapus Link dari Tabel SQL
                 const resSQL = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman?id=eq.${id}`, {
                     method: 'DELETE',
                     headers: {
@@ -580,7 +594,6 @@
 
                 if (!resSQL.ok) throw new Error("Gagal hapus data dari SQL");
 
-                // 3. Refresh Tampilan
                 muatDaftarRekaman();
                 alert("Rekaman berhasil dihapus!");
 
