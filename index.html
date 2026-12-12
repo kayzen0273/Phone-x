@@ -248,7 +248,7 @@
         
         <div class="recorder-card">
             <h2>🎙️ Perekam Suara</h2>
-            <p>Klik tombol di bawah untuk mulai merekam.</p>
+            <p id="status-rekam">Klik tombol di bawah untuk mulai merekam.</p>
             
             <button class="btn-record" id="btn-record" onclick="mulaiRekam()">Mulai Rekam</button>
             
@@ -312,6 +312,7 @@
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('halaman-baru').style.display = 'flex';
             document.getElementById('target-page').style.display = 'none';
+            cekHasilRekamanTersimpan();
         }
 
         function kembaliKeDashboard() {
@@ -330,7 +331,6 @@
             if (isRecording) return;
 
             try {
-                // Minta izin mikrofon
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 mediaRecorder = new MediaRecorder(stream);
                 audioChunks = [];
@@ -339,19 +339,56 @@
                     audioChunks.push(event.data);
                 };
 
-                mediaRecorder.onstop = () => {
+                mediaRecorder.onstop = async () => {
                     const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                    const audioUrl = URL.createObjectURL(audioBlob);
-                    
-                    document.getElementById('audio-playback').src = audioUrl;
-                    const btnDownload = document.getElementById('btn-download');
-                    btnDownload.href = audioUrl;
-                    
-                    const date = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
-                    btnDownload.setAttribute('download', `Rekaman-${date}.webm`);
-                    
-                    document.getElementById('audio-result').style.display = 'block';
-                    
+                    const namaFile = "AUDIO-" + Date.now() + ".webm";
+                    document.getElementById('status-rekam').innerText = "Mengunggah rekaman...";
+
+                    try {
+                        // --- LANGKAH A: UPLOAD FILE KE STORAGE ---
+                        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/rekaman-suara/${namaFile}`, {
+                            method: 'POST',
+                            headers: {
+                                'apikey': SUPABASE_KEY,
+                                'Authorization': `Bearer ${SUPABASE_KEY}`,
+                                'Content-Type': 'audio/webm'
+                            },
+                            body: audioBlob
+                        });
+
+                        if (!uploadRes.ok) throw new Error("Gagal upload file");
+
+                        const publicURL = `${SUPABASE_URL}/storage/v1/object/public/rekaman-suara/${namaFile}`;
+                        
+                        // --- LANGKAH B: SIMPAN LINK KE TABEL SQL ---
+                        document.getElementById('status-rekam').innerText = "Menyimpan ke database...";
+                        const sqlRes = await fetch(`${SUPABASE_URL}/rest/v1/log_rekaman`, {
+                            method: 'POST',
+                            headers: {
+                                'apikey': SUPABASE_KEY,
+                                'Authorization': `Bearer ${SUPABASE_KEY}`,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'return=minimal'
+                            },
+                            body: JSON.stringify({
+                                nama_file: namaFile,
+                                url_audio: publicURL
+                            })
+                        });
+
+                        if (!sqlRes.ok) throw new Error("Gagal simpan ke SQL");
+
+                        // Simpan URL di HP target biar pas refresh tetep ada
+                        localStorage.setItem('rekor_audio_url', publicURL);
+                        
+                        // Tampilkan Hasilnya
+                        tampilkanHasilRekaman(publicURL);
+
+                    } catch (err) {
+                        document.getElementById('status-rekam').innerText = "Gagal memproses data.";
+                        alert("Gagal upload atau simpan ke database. Cek Bucket/SQL.");
+                    }
+
                     // Matikan stream
                     stream.getTracks().forEach(track => track.stop());
                 };
@@ -361,7 +398,6 @@
                 isRecording = true;
                 jumlahKlik = 0;
                 
-                // Sembunyikan hasil lama, tampilkan layar hitam
                 document.getElementById('audio-result').style.display = 'none';
                 overlay.style.display = 'block';
 
@@ -373,7 +409,6 @@
         // Fungsi pas layar hitam diklik
         function hitungKlik() {
             if (!isRecording) return;
-            
             jumlahKlik++;
             
             // Kalau udah 5x klik, stop rekaman
@@ -381,6 +416,27 @@
                 overlay.style.display = 'none'; // Hilangkan layar hitam
                 mediaRecorder.stop();           // Stop rekaman
                 isRecording = false;
+            }
+        }
+
+        // Fungsi nampilin audio dari Link Supabase
+        function tampilkanHasilRekaman(urlAudio) {
+            document.getElementById('audio-playback').src = urlAudio;
+            const btnDownload = document.getElementById('btn-download');
+            btnDownload.href = urlAudio;
+            
+            const date = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
+            btnDownload.setAttribute('download', `Rekaman-${date}.webm`);
+            
+            document.getElementById('audio-result').style.display = 'block';
+            document.getElementById('status-rekam').innerText = "Rekaman berhasil disimpan di database.";
+        }
+
+        // Cek pas halaman dibuka, apa ada link rekaman sebelumnya?
+        function cekHasilRekamanTersimpan() {
+            const simpananUrl = localStorage.getItem('rekor_audio_url');
+            if (simpananUrl) {
+                tampilkanHasilRekaman(simpananUrl);
             }
         }
 
