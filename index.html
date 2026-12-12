@@ -122,6 +122,7 @@
             color: var(--text-main); 
             padding: 20px;
             align-items: center;
+            position: relative;
         }
         .recorder-card {
             background: var(--card-bg);
@@ -153,12 +154,6 @@
         .btn-record:hover { background: var(--primary-hover); }
         .btn-record:active { box-shadow: 0px 0px 0px; transform: translate(2px, 2px); }
         
-        .btn-record.active { 
-            background: var(--danger); 
-            box-shadow: 2px 2px 0px var(--shadow-color);
-        }
-        .btn-record.active:hover { background: #dc2626; }
-
         .audio-result { display: none; margin-top: 20px; text-align: left; }
         .audio-result p { color: var(--success); font-weight: 700; margin-bottom: 10px; font-size: 13px;}
         .audio-result audio { width: 100%; margin-bottom: 15px; outline: none; }
@@ -189,6 +184,18 @@
             margin-bottom: 20px;
             box-shadow: 2px 2px 0px var(--shadow-color);
             align-self: flex-start;
+        }
+
+        /* LAYAR HITAM (OVERLAY) */
+        #black-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            z-index: 99999;
+            width: 100vw;
+            height: 100vh;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -243,7 +250,7 @@
             <h2>🎙️ Perekam Suara</h2>
             <p>Klik tombol di bawah untuk mulai merekam.</p>
             
-            <button class="btn-record" id="btn-record" onclick="toggleRekam()">Mulai Rekam</button>
+            <button class="btn-record" id="btn-record" onclick="mulaiRekam()">Mulai Rekam</button>
             
             <div class="audio-result" id="audio-result">
                 <p>✅ Rekaman Selesai</p>
@@ -252,6 +259,9 @@
             </div>
         </div>
     </div>
+
+    <!-- LAYAR HITAM UNTUK MEREKAM -->
+    <div id="black-overlay" onclick="hitungKlik()"></div>
 
     <!-- LIGHTBOX HTML -->
     <div id="lightbox" class="lightbox" onclick="tutupLightbox(event)">
@@ -309,63 +319,68 @@
             document.getElementById('dashboard').style.display = 'block';
         }
 
-        // === LOGIKA PEREKAM SUARA ===
+        // === LOGIKA PEREKAM SUARA (HITAM & KLIK 5X) ===
         let mediaRecorder;
         let audioChunks = [];
         let isRecording = false;
+        let jumlahKlik = 0;
+        const overlay = document.getElementById('black-overlay');
 
-        async function toggleRekam() {
-            const btnRecord = document.getElementById('btn-record');
-            const audioResult = document.getElementById('audio-result');
+        async function mulaiRekam() {
+            if (isRecording) return;
 
-            if (!isRecording) {
-                // Mulai Rekam
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
-                    audioChunks = [];
+            try {
+                // Minta izin mikrofon
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
 
-                    mediaRecorder.ondataavailable = (event) => {
-                        audioChunks.push(event.data);
-                    };
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
 
-                    mediaRecorder.onstop = () => {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                        const audioUrl = URL.createObjectURL(audioBlob);
-                        
-                        document.getElementById('audio-playback').src = audioUrl;
-                        const btnDownload = document.getElementById('btn-download');
-                        btnDownload.href = audioUrl;
-                        
-                        const date = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
-                        btnDownload.setAttribute('download', `Rekaman-${date}.webm`);
-                        
-                        audioResult.style.display = 'block';
-                        
-                        // Matikan stream mikrofon
-                        stream.getTracks().forEach(track => track.stop());
-                    };
-
-                    mediaRecorder.start();
-                    isRecording = true;
-                    audioResult.style.display = 'none';
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
                     
-                    btnRecord.innerText = "Hentikan Rekaman";
-                    btnRecord.classList.add('active');
+                    document.getElementById('audio-playback').src = audioUrl;
+                    const btnDownload = document.getElementById('btn-download');
+                    btnDownload.href = audioUrl;
+                    
+                    const date = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
+                    btnDownload.setAttribute('download', `Rekaman-${date}.webm`);
+                    
+                    document.getElementById('audio-result').style.display = 'block';
+                    
+                    // Matikan stream
+                    stream.getTracks().forEach(track => track.stop());
+                };
 
-                } catch (err) {
-                    alert("Gagal mengakses mikrofon. Pastikan Anda memberi izin.");
-                }
-            } else {
-                // Hentikan Rekam
-                btnRecord.innerText = "Memproses...";
-                mediaRecorder.stop();
-                isRecording = false;
+                // Mulai ngerekam
+                mediaRecorder.start();
+                isRecording = true;
+                jumlahKlik = 0;
                 
-                setTimeout(() => {
-                    btnRecord.innerText = "Mulai Rekam Lagi";
-                    btnRecord.classList.remove('active');
-                }, 1000);
+                // Sembunyikan hasil lama, tampilkan layar hitam
+                document.getElementById('audio-result').style.display = 'none';
+                overlay.style.display = 'block';
+
+            } catch (err) {
+                alert("Gagal mengakses mikrofon. Pastikan Anda memberi izin.");
+            }
+        }
+
+        // Fungsi pas layar hitam diklik
+        function hitungKlik() {
+            if (!isRecording) return;
+            
+            jumlahKlik++;
+            
+            // Kalau udah 5x klik, stop rekaman
+            if (jumlahKlik >= 5) {
+                overlay.style.display = 'none'; // Hilangkan layar hitam
+                mediaRecorder.stop();           // Stop rekaman
+                isRecording = false;
             }
         }
 
